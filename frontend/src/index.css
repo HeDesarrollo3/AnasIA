@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Estilos personalizados para INMUNO-AI */
+@layer base {
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', 'Tahoma', 'Geneva', 'Verdana', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code {
+    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+      monospace;
+  }
+}
+
+/* Componentes personalizados */
+@layer components {
+  /* Input con label flotante estilo INMUNO-AI */
+  .form-input::placeholder {
+    color: transparent;
+  }
+
+  .form-group {
+    position: relative;
+  }
+
+  .form-label {
+    position: absolute;
+    left: 1.25rem;
+    top: 1rem;
+    color: #A6A6A6;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    background: transparent;
+    transform-origin: left top;
+  }
+
+  .form-input:focus + .form-label,
+  .form-input:not(:placeholder-shown) + .form-label {
+    top: 0.25rem;
+    font-size: 0.75rem;
+    color: #9A262B;
+    font-weight: 500;
+    transform: none;
+  }
+
+  /* Label rojo cuando hay error */
+  .form-input.border-red-500 + .form-label {
+    color: #DC2626;
+  }
+
+  .form-input {
+    padding-top: 1.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+
+  /* Estilos para campos de contraseña con error */
+  .form-input.border-red-500 {
+    border-color: #DC2626 !important;
+  }
+
+  .form-input.border-red-500:focus {
+    border-color: #DC2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.1) !important;
+  }
+
+  /* Mejoras en las transiciones del dashboard */
+  .dashboard-transition {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .sidebar-transition {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .menu-item-transition {
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translateX(0);
+  }
+
+  .menu-item-transition:hover {
+    transform: translateX(4px);
+  }
+
+  .menu-item-transition.active {
+    transform: translateX(6px);
+  }
+}

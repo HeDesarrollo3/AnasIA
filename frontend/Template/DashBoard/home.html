@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Clasificación y Predicción de ANA's y ANCA's</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Overlay for tour -->
+    <div id="tour-overlay" class="overlay"></div>
+    
+    <!-- Show sidebar button -->
+    <div id="show-sidebar-btn" class="show-sidebar-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+        </svg>
+    </div>
+    
+    <!-- Logo in top right corner -->
+    <div class="logo-container">
+        <img src="logo.png" alt="Logo" class="logo-image">
+    </div>
+    
+    <div class="flex">
+        <!-- Sidebar -->
+        <div id="sidebar" class="sidebar p-4">
+            <div class="flex items-center justify-between mb-4 mt-4">
+                <div class="flex items-center">
+                    <div class="user-avatar">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+                    <div class="ml-3">
+                        <h1 class="text-sm font-semibold text-gray-800">Juan Pérez</h1>
+                        <p class="text-xs text-gray-500">user@company.com</p>
+                    </div>
+                </div>
+                <button id="toggle-sidebar" class="p-2 rounded-md hover:bg-gray-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Red divider line -->
+            <div class="user-divider"></div>
+            
+            <div class="mt-4">
+                <!-- Inicio (formerly Resultados no verificados) - Now first in the menu -->
+                <div id="menu-pendientes" class="menu-item p-3 rounded-lg flex items-center mb-2 active">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span class="ml-3 text-gray-600">Inicio</span>
+                </div>
+                
+                <!-- ANA's with better nucleus cell icon -->
+                <div id="menu-ana" class="menu-item p-3 rounded-lg flex items-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <!-- Cell membrane -->
+                        <circle cx="12" cy="12" r="8" stroke-width="1.5"/>
+                        <!-- Nucleus -->
+                        <circle cx="12" cy="12" r="4" stroke-width="1.5"/>
+                        <!-- Nucleoli -->
+                        <circle cx="10.5" cy="11.5" r="1" stroke-width="1"/>
+                        <circle cx="13.5" cy="12.5" r="1" stroke-width="1"/>
+                        <!-- Chromatin -->
+                        <path stroke-width="0.75" d="M9 9.5l1.5 1M13.5 14l1.5 1M14.5 9.5l-1 1.5M9.5 14.5l1.5-1" />
+                    </svg>
+                    <span class="ml-3 text-gray-600">ANA's</span>
+                </div>
+                
+                <!-- ANCA's with better neutrophil cell icon -->
+                <div id="menu-anca" class="menu-item p-3 rounded-lg flex items-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <!-- Cell membrane -->
+                        <circle cx="12" cy="12" r="8" stroke-width="1.5"/>
+                        <!-- Multi-lobed nucleus (characteristic of neutrophils) -->
+                        <path d="M9 10.5C9 9.5 10 9 11 9c1 0 1.5 0.5 1.5 1.5S11.5 12 10.5 12" stroke-width="1.5"/>
+                        <path d="M13 10.5C13 9.5 14 9 15 9c1 0 1.5 0.5 1.5 1.5S15.5 12 14.5 12" stroke-width="1.5"/>
+                        <path d="M10.5 12C9.5 12 9 13 9 14c0 1 0.5 1.5 1.5 1.5S12 14.5 12 13.5" stroke-width="1.5"/>
+                        <path d="M14.5 12C13.5 12 13 13 13 14c0 1 0.5 1.5 1.5 1.5S16 14.5 16 13.5" stroke-width="1.5"/>
+                        <!-- Granules in cytoplasm -->
+                        <circle cx="9" cy="11" r="0.5" stroke-width="1"/>
+                        <circle cx="15" cy="11" r="0.5" stroke-width="1"/>
+                        <circle cx="10" cy="14" r="0.5" stroke-width="1"/>
+                        <circle cx="14" cy="14" r="0.5" stroke-width="1"/>
+                        <circle cx="12" cy="12.5" r="0.5" stroke-width="1"/>
+                    </svg>
+                    <span class="ml-3 text-gray-600">ANCA's</span>
+                </div>
+                
+                <div id="menu-reportes" class="menu-item p-3 rounded-lg flex items-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span class="ml-3 text-gray-600">Reportes</span>
+                </div>
+                
+                <div id="menu-trazabilidad" class="menu-item p-3 rounded-lg flex items-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                    </svg>
+                    <span class="ml-3 text-gray-600">Trazabilidad</span>
+                </div>
+                
+                <div id="menu-configuracion" class="menu-item p-3 rounded-lg flex items-center mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span class="ml-3 text-gray-600">Configuración</span>
+                </div>
+                
+                <div id="menu-cerrar" class="menu-item p-3 rounded-lg flex items-center mt-auto absolute bottom-4 left-4 right-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    <span class="ml-3 text-gray-600">Cerrar Sesión</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div id="content-area" class="content-area flex-1">
+            <!-- Resultados no verificados (Default View) - Now called "Inicio" -->
+            <div id="pendientes-view" class="view-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold primary-color">Inicio</h1>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-xl font-semibold primary-color">Lista de exámenes pendientes</h2>
+                            <p class="text-gray-600 text-sm mt-1">Resultados que requieren verificación profesional</p>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="relative mr-4">
+                                <input type="text" placeholder="Buscar paciente..." class="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 absolute right-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+                            <select class="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option>Todos los tipos</option>
+                                <option>ANA's</option>
+                                <option>ANCA's</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="table-header">
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Nombre del paciente</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Fecha y hora</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Prueba</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Resultado</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="table-row border-b">
+                                    <td class="py-3 px-4 text-sm text-gray-700">María Rodríguez</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">1098765432</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">2025-05-15 09:30</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">ANA's</td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <span class="badge badge-success">POSITIVO - 95%</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <button class="btn-primary py-1 px-3 rounded-md text-xs mr-2">Verificar</button>
+                                        <button class="btn-outline py-1 px-3 rounded-md text-xs">Ver detalles</button>
+                                    </td>
+                                </tr>
+                                <tr class="table-row border-b">
+                                    <td class="py-3 px-4 text-sm text-gray-700">Juan Pérez</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">1087654321</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">2025-05-15 10:15</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">ANCA's</td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <span class="badge badge-danger">NEGATIVO - 87%</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <button class="btn-primary py-1 px-3 rounded-md text-xs mr-2">Verificar</button>
+                                        <button class="btn-outline py-1 px-3 rounded-md text-xs">Ver detalles</button>
+                                    </td>
+                                </tr>
+                                <tr class="table-row border-b">
+                                    <td class="py-3 px-4 text-sm text-gray-700">Carlos Gómez</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">1076543210</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">2025-05-15 11:00</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">ANA's</td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <span class="badge badge-warning">POSITIVO - 78%</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <button class="btn-primary py-1 px-3 rounded-md text-xs mr-2">Verificar</button>
+                                        <button class="btn-outline py-1 px-3 rounded-md text-xs">Ver detalles</button>
+                                    </td>
+                                </tr>
+                                <tr class="table-row border-b">
+                                    <td class="py-3 px-4 text-sm text-gray-700">Ana Martínez</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">1065432109</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">2025-05-15 11:45</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">ANCA's</td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <span class="badge badge-success">POSITIVO - 92%</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <button class="btn-primary py-1 px-3 rounded-md text-xs mr-2">Verificar</button>
+                                        <button class="btn-outline py-1 px-3 rounded-md text-xs">Ver detalles</button>
+                                    </td>
+                                </tr>
+                                <tr class="table-row border-b">
+                                    <td class="py-3 px-4 text-sm text-gray-700">Pedro Sánchez</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">1054321098</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">2025-05-15 12:30</td>
+                                    <td class="py-3 px-4 text-sm text-gray-700">ANA's</td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <span class="badge badge-danger">NEGATIVO - 89%</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm">
+                                        <button class="btn-primary py-1 px-3 rounded-md text-xs mr-2">Verificar</button>
+                                        <button class="btn-outline py-1 px-3 rounded-md text-xs">Ver detalles</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="text-sm text-gray-600">
+                            Mostrando 5 de 24 resultados
+                        </div>
+                        <div class="flex">
+                            <button class="border border-gray-300 rounded-l-md py-1 px-3 text-gray-600 hover:bg-gray-100">Anterior</button>
+                            <button class="border-t border-b border-gray-300 py-1 px-3 text-gray-600 bg-gray-100">1</button>
+                            <button class="border-t border-b border-gray-300 py-1 px-3 text-gray-600 hover:bg-gray-100">2</button>
+                            <button class="border-t border-b border-gray-300 py-1 px-3 text-gray-600 hover:bg-gray-100">3</button>
+                            <button class="border border-gray-300 rounded-r-md py-1 px-3 text-gray-600 hover:bg-gray-100">Siguiente</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ANA's View -->
+            <div id="ana-view" class="view-content hidden">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold primary-color">Clasificación de ANA's</h1>
+                    <p class="text-gray-600 mt-2">Cargue imágenes para clasificar patrones de ANA's</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold primary-color mb-2">Cargar imágenes</h2>
+                        <p class="text-gray-600 text-sm">Seleccione una o varias imágenes para analizar</p>
+                    </div>
+                    
+                    <div class="dropzone" id="ana-dropzone">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-gray-600 mb-2">Arrastre y suelte las imágenes aquí</p>
+                        <p class="text-gray-500 text-sm mb-4">o</p>
+                        <label class="btn-primary py-2 px-6 rounded-md cursor-pointer">
+                            Seleccionar archivos
+                            <input type="file" class="hidden" multiple accept="image/*" id="ana-file-input">
+                        </label>
+                    </div>
+                    
+                    <div class="mt-6 hidden" id="ana-preview-container">
+                        <h3 class="text-lg font-semibold primary-color mb-4">Imágenes seleccionadas</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="ana-preview-grid">
+                            <!-- Preview images will be added here -->
+                        </div>
+                        <div class="mt-6 flex justify-end">
+                            <button class="btn-outline py-2 px-6 rounded-md mr-3" id="ana-clear-btn">Limpiar</button>
+                            <button class="btn-primary py-2 px-6 rounded-md" id="ana-analyze-btn">Analizar imágenes</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Results section (initially hidden) -->
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8 hidden" id="ana-results-container">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold primary-color mb-2">Resultados del análisis</h2>
+                        <p class="text-gray-600 text-sm">Clasificación de patrones de ANA's</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="ana-results-grid">
+                        <!-- Results will be added here -->
+                    </div>
+                    
+                    <div class="mt-6">
+                        <h3 class="text-lg font-semibold primary-color mb-3">Observaciones</h3>
+                        <textarea id="ana-observations" class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" rows="4" placeholder="Ingrese sus observaciones sobre los resultados..."></textarea>
+                        
+                        <div class="mt-6 flex justify-end">
+                            <button class="btn-outline py-2 px-6 rounded-md mr-3" id="ana-validate-later-btn">Validar después</button>
+                            <button class="btn-primary py-2 px-6 rounded-md" id="ana-confirm-results-btn">Confirmar resultados</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ANCA's View -->
+            <div id="anca-view" class="view-content hidden">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold primary-color">Clasificación de ANCA's</h1>
+                    <p class="text-gray-600 mt-2">Cargue imágenes para clasificar patrones de ANCA's</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold primary-color mb-2">Cargar imágenes</h2>
+                        <p class="text-gray-600 text-sm">Seleccione una o varias imágenes para analizar</p>
+                    </div>
+                    
+                    <div class="dropzone" id="anca-dropzone">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-gray-600 mb-2">Arrastre y suelte las imágenes aquí</p>
+                        <p class="text-gray-500 text-sm mb-4">o</p>
+                        <label class="btn-primary py-2 px-6 rounded-md cursor-pointer">
+                            Seleccionar archivos
+                            <input type="file" class="hidden" multiple accept="image/*" id="anca-file-input">
+                        </label>
+                    </div>
+                    
+                    <div class="mt-6 hidden" id="anca-preview-container">
+                        <h3 class="text-lg font-semibold primary-color mb-4">Imágenes seleccionadas</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="anca-preview-grid">
+                            <!-- Preview images will be added here -->
+                        </div>
+                        <div class="mt-6 flex justify-end">
+                            <button class="btn-outline py-2 px-6 rounded-md mr-3" id="anca-clear-btn">Limpiar</button>
+                            <button class="btn-primary py-2 px-6 rounded-md" id="anca-analyze-btn">Analizar imágenes</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Results section (initially hidden) -->
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8 hidden" id="anca-results-container">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold primary-color mb-2">Resultados del análisis</h2>
+                        <p class="text-gray-600 text-sm">Clasificación de patrones de ANCA's</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="anca-results-grid">
+                        <!-- Results will be added here -->
+                    </div>
+                    
+                    <div class="mt-6">
+                        <h3 class="text-lg font-semibold primary-color mb-3">Observaciones</h3>
+                        <textarea id="anca-observations" class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" rows="4" placeholder="Ingrese sus observaciones sobre los resultados..."></textarea>
+                        
+                        <div class="mt-6 flex justify-end">
+                            <button class="btn-outline py-2 px-6 rounded-md mr-3" id="anca-validate-later-btn">Validar después</button>
+                            <button class="btn-primary py-2 px-6 rounded-md" id="anca-confirm-results-btn">Confirmar resultados</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Reportes View -->
+            <div id="reportes-view" class="view-content hidden">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold primary-color">Reportes de Exámenes</h1>
+                    <p class="text-gray-600 mt-2">Busque y genere informes de los exámenes realizados</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold primary-color mb-2">Búsqueda de paciente</h2>
+                        <p class="text-gray-600 text-sm">Ingrese el nombre o documento del paciente</p>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-4 mb-6">
+                        <div class="flex-1">
+                            <label for="patient-name" class="block text-sm text-gray-600 mb-1">Nombre del paciente</label>
+                            <input type="text" id="patient-name" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Ej: Juan Pérez">
+                        </div>
+                        <div class="flex-1">
+                            <label for="patient-document" class="block text-sm text-gray-600 mb-1">Documento de identidad</label>
+                            <input type="text" id="patient-document" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Ej: 1098765432">
+                        </div>
+                        <div class="flex items-end">
+                            <button id="search-patient" class="btn-primary py-2 px-6 rounded-md">Buscar</button>
+                        </div>
+                    </div>
+                    
+                    <div id="report-results" class="hidden">
+                        <h3 class="text-lg font-semibold primary-color mb-4">Resultados de la búsqueda</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead>
+                                    <tr class="table-header">
+                                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Nombre del paciente</th>
+                                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Documento</th>
+                                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Fecha y hora</th>
+                                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Prueba</th>
+                                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Resultado</th>
+                                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-results-body">
+                                    <!-- Results will be populated here by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="no-results-message" class="hidden py-4 text-center text-gray-500">
+                            No se encontraron resultados que coincidan con su búsqueda.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trazabilidad View -->
+            <div id="trazabilidad-view" class="view-content hidden">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold primary-color">Trazabilidad del Sistema</h1>
+                    <p class="text-gray-600 mt-2">Registro de todas las pruebas realizadas por los usuarios</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold primary-color mb-2">Filtros de búsqueda</h2>
+                        <p class="text-gray-600 text-sm">Use los siguientes filtros para consultar el registro de pruebas</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div>
+                            <label for="username-search" class="block text-sm text-gray-600 mb-1">Usuario</label>
+                            <input type="text" id="username-search" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Nombre o ID de usuario">
+                        </div>
+                        <div>
+                            <label for="patient-traceability" class="block text-sm text-gray-600 mb-1">Paciente</label>
+                            <input type="text" id="patient-traceability" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Nombre del paciente">
+                        </div>
+                        <div>
+                            <label for="test-type-select" class="block text-sm text-gray-600 mb-1">Tipo de prueba</label>
+                            <select id="test-type-select" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="all">Todos los tipos</option>
+                                <option value="ANA's">ANA's</option>
+                                <option value="ANCA's">ANCA's</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="date-from" class="block text-sm text-gray-600 mb-1">Fecha desde</label>
+                            <input type="date" id="date-from" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="date-to" class="block text-sm text-gray-600 mb-1">Fecha hasta</label>
+                            <input type="date" id="date-to" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div class="flex items-end">
+                            <button id="search-traceability" class="btn-primary py-2 px-6 rounded-md">Buscar</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end mb-4">
+                        <button id="export-traceability" class="flex items-center btn-outline py-2 px-4 rounded-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                            </svg>
+                            Exportar a Excel
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="table-header">
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Nombre usuario</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">ID usuario</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Fecha y hora</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Paciente</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Tipo prueba</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Resultado</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Validación</th>
+                                    <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="traceability-table-body">
+                                <!-- Results will be populated here by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-traceability-results" class="hidden py-4 text-center text-gray-500">
+                        No se encontraron registros que coincidan con los criterios de búsqueda.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuración View -->
+            <div id="configuracion-view" class="view-content hidden">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold primary-color">Configuración de Cuenta</h1>
+                    <p class="text-gray-600 mt-2">Administre su información personal y preferencias</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Profile Section -->
+                    <div class="col-span-1">
+                        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                            <div class="flex flex-col items-center mb-4">
+                                <div class="relative">
+                                    <div id="profile-photo-container" class="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden mb-4">
+                                        <img id="profile-photo" src="avatar-placeholder.png" alt="Foto de perfil" class="w-full h-full object-cover">
+                                    </div>
+                                    <button id="change-photo-btn" class="absolute bottom-0 right-0 bg-white rounded-full p-2 shadow-md text-gray-600 hover:text-primary">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                    </button>
+                                    <input type="file" id="photo-input" class="hidden" accept="image/*">
+                                </div>
+                                <h2 class="text-lg font-semibold primary-color" id="profile-name">Juan Pérez</h2>
+                                <p class="text-sm text-gray-600" id="profile-email">user@company.com</p>
+                                <p class="text-xs text-gray-500 mt-1" id="profile-role">Bacteriólogo</p>
+                            </div>
+                            <div class="border-t pt-4">
+                                <p class="text-sm text-gray-600">Último inicio de sesión:</p>
+                                <p class="text-sm font-medium" id="last-login">15/05/2025 09:30</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Personal Information Section -->
+                    <div class="col-span-2">
+                        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                            <h3 class="text-lg font-semibold primary-color mb-4">Información Personal</h3>
+                            <form id="personal-info-form" class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="user-name" class="block text-sm text-gray-600 mb-1">Nombre completo</label>
+                                        <input type="text" id="user-name" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="Juan Pérez">
+                                    </div>
+                                    <div>
+                                        <label for="user-id" class="block text-sm text-gray-600 mb-1">Número de identificación</label>
+                                        <input type="text" id="user-id" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="1098765432">
+                                    </div>
+                                    <div>
+                                        <label for="user-email" class="block text-sm text-gray-600 mb-1">Correo electrónico</label>
+                                        <input type="email" id="user-email" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="user@company.com">
+                                    </div>
+                                    <div>
+                                        <label for="user-phone" class="block text-sm text-gray-600 mb-1">Teléfono</label>
+                                        <input type="tel" id="user-phone" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="+57 301 234 5678">
+                                    </div>
+                                </div>
+                                <div class="flex justify-end mt-2">
+                                    <button type="button" id="save-personal-info" class="btn-primary py-2 px-6 rounded-md">Guardar cambios</button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                            <h3 class="text-lg font-semibold primary-color mb-4">Cambiar Contraseña</h3>
+                            <form id="password-form" class="space-y-4">
+                                <div>
+                                    <label for="current-password" class="block text-sm text-gray-600 mb-1">Contraseña actual</label>
+                                    <input type="password" id="current-password" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="••••••••">
+                                </div>
+                                <div>
+                                    <label for="new-password" class="block text-sm text-gray-600 mb-1">Nueva contraseña</label>
+                                    <input type="password" id="new-password" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="••••••••">
+                                </div>
+                                <div>
+                                    <label for="confirm-password" class="block text-sm text-gray-600 mb-1">Confirmar nueva contraseña</label>
+                                    <input type="password" id="confirm-password" class="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="••••••••">
+                                </div>
+                                <div class="flex justify-end mt-2">
+                                    <button type="button" id="change-password-btn" class="btn-primary py-2 px-6 rounded-md">Actualizar contraseña</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center text-gray-500 text-sm">
+                <p>Sistema de Clasificación y Predicción de ANA's y ANCA's v1.0</p>
+                <p>© 2025 - Todos los derechos reservados</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tour Dialogs -->
+    <!-- Welcome Dialog -->
+    <div id="welcome-dialog" class="tour-dialog active">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">¡Bienvenido!</h3>
+            <button id="close-welcome" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                Bienvenido al Sistema de Clasificación y Predicción de ANA's y ANCA's. Este sistema está diseñado para ayudar a los bacteriólogos en la clasificación de imágenes mediante inteligencia artificial.
+            </p>
+            <p class="text-gray-700 mb-4">
+                A continuación, te guiaremos a través de las principales funcionalidades del sistema para que puedas familiarizarte con su uso.
+            </p>
+        </div>
+        <div class="flex justify-end mt-4">
+            <button id="welcome-next" class="btn-primary py-2 px-6 rounded-md">Comenzar recorrido</button>
+        </div>
+    </div>
+
+    <!-- ANA's Dialog -->
+    <div id="ana-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Clasificación de ANA's</h3>
+            <button id="close-ana" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                En la sección de <strong>ANA's</strong>, puedes iniciar un nuevo análisis de imágenes de Anticuerpos Antinucleares.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Puedes cargar una o varias imágenes desde tu equipo para generar la predicción automática. El sistema analizará las imágenes y determinará si son positivas o negativas, junto con el porcentaje de confianza.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Una vez procesadas las imágenes, se mostrarán los resultados con las predicciones para cada imagen. Podrás añadir observaciones y confirmar los resultados o validarlos más tarde.
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="ana-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="ana-next" class="btn-primary py-2 px-6 rounded-md">Continuar</button>
+        </div>
+    </div>
+
+    <!-- ANCA's Dialog -->
+    <div id="anca-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Clasificación de ANCA's</h3>
+            <button id="close-anca" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                En la sección de <strong>ANCA's</strong>, puedes iniciar un nuevo análisis de imágenes de Anticuerpos Anticitoplasma de Neutrófilos.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Al igual que con los ANA's, puedes cargar una o varias imágenes para que el sistema las analice y determine si son positivas o negativas, junto con el porcentaje de confianza.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Los resultados se mostrarán en una interfaz clara y fácil de entender, permitiéndote añadir observaciones y confirmar los resultados o validarlos más tarde.
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="anca-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="anca-next" class="btn-primary py-2 px-6 rounded-md">Continuar</button>
+        </div>
+    </div>
+
+    <!-- Reportes Dialog -->
+    <div id="reportes-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Reportes</h3>
+            <button id="close-reportes" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                En la sección de <strong>Reportes</strong>, puedes generar documentos con todos los datos relevantes de las pruebas realizadas.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Después de verificar un resultado, podrás generar un informe completo que incluye los datos del paciente, la fecha y hora del examen, la predicción del sistema y la validación realizada por el profesional.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Estos reportes pueden ser guardados, visualizados o impresos según sea necesario.
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="reportes-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="reportes-next" class="btn-primary py-2 px-6 rounded-md">Continuar</button>
+        </div>
+    </div>
+
+    <!-- Inicio Dialog (formerly Resultados no verificados) -->
+    <div id="pendientes-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Inicio</h3>
+            <button id="close-pendientes" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                En la sección de <strong>Inicio</strong>, encontrarás una tabla con todas las pruebas que aún no han sido verificadas por un profesional.
+            </p>
+            <p class="text-gray-700 mb-4">
+                La tabla muestra información importante como el nombre del paciente, cédula, fecha y hora de la prueba, tipo de prueba (ANA o ANCA), resultado preliminar (POSITIVO o NEGATIVO) con su porcentaje de probabilidad.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Desde aquí puedes verificar los resultados o ver los detalles completos de cada prueba pendiente.
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="pendientes-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="pendientes-next" class="btn-primary py-2 px-6 rounded-md">Continuar</button>
+        </div>
+    </div>
+
+    <!-- Trazabilidad Dialog -->
+    <div id="trazabilidad-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Trazabilidad</h3>
+            <button id="close-trazabilidad" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                En la sección de <strong>Trazabilidad</strong>, puedes consultar el historial completo de todas las pruebas realizadas en el sistema.
+            </p>
+            <p class="text-gray-700 mb-4">
+                La información se presenta en una tabla con columnas que incluyen: Usuario, Fecha y hora, Paciente, Tipo de prueba, Validación, Resultado y Observaciones.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Desde aquí también puedes visualizar pruebas específicas o generar reportes de las mismas.
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="trazabilidad-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="trazabilidad-next" class="btn-primary py-2 px-6 rounded-md">Continuar</button>
+        </div>
+    </div>
+
+    <!-- Configuración Dialog -->
+    <div id="configuracion-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Configuración</h3>
+            <button id="close-configuracion" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                En la sección de <strong>Configuración</strong>, puedes ajustar los parámetros de tu cuenta y personalizar la aplicación.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Aquí podrás cambiar tus datos personales, actualizar tu contraseña y configurar otras opciones relacionadas con tu perfil de usuario.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Es importante mantener actualizada esta información para garantizar la seguridad y el correcto funcionamiento del sistema.
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="configuracion-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="configuracion-next" class="btn-primary py-2 px-6 rounded-md">Continuar</button>
+        </div>
+    </div>
+
+    <!-- Final Dialog -->
+    <div id="final-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">¡Recorrido completado!</h3>
+            <button id="close-final" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4">
+                ¡Felicidades! Has completado el recorrido por las principales funcionalidades del Sistema de Clasificación y Predicción de ANA's y ANCA's.
+            </p>
+            <p class="text-gray-700 mb-4">
+                Ahora estás listo para comenzar a utilizar el sistema de manera eficiente. Si necesitas revisar alguna función específica, puedes volver a iniciar este recorrido desde el menú de ayuda.
+            </p>
+            <p class="text-gray-700 mb-4">
+                ¡Te deseamos éxito en tu trabajo con nuestra herramienta!
+            </p>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="final-prev" class="btn-outline py-2 px-6 rounded-md">Atrás</button>
+            <button id="finish-tour" class="btn-primary py-2 px-6 rounded-md">Finalizar recorrido</button>
+        </div>
+    </div>
+
+
+    <!-- Custom Confirmation Dialog -->
+    <div id="confirm-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold primary-color">Confirmar verificación</h3>
+            <button id="close-confirm" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <p class="text-gray-700 mb-4" id="confirm-message">
+                ¿Está seguro que desea verificar los resultados de este examen?
+            </p>
+        </div>
+        <div class="flex justify-end mt-4 space-x-2">
+            <button id="confirm-cancel" class="btn-outline py-2 px-6 rounded-md">Cancelar</button>
+            <button id="confirm-ok" class="btn-primary py-2 px-6 rounded-md">Confirmar</button>
+        </div>
+    </div>
+
+    <!-- Success Dialog -->
+    <div id="success-dialog" class="tour-dialog">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold text-green-600">Éxito</h3>
+            <button id="close-success" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414 1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+        <div>
+            <div class="flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <p class="text-gray-700 mb-4 text-center" id="success-message">
+                Los resultados han sido verificados correctamente.
+            </p>
+        </div>
+        <div class="flex justify-center mt-4">
+            <button id="success-ok" class="btn-primary py-2 px-6 rounded-md">Aceptar</button>
+        </div>
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>

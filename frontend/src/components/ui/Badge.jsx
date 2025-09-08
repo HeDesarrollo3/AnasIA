@@ -1,0 +1,39 @@
+import React from 'react';
+
+const Badge = ({ type, children, className = '' }) => {
+  const getStyles = () => {
+    switch (type) {
+      case 'success':
+        return {
+          backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          color: 'rgb(16, 185, 129)'
+        };
+      case 'warning':
+        return {
+          backgroundColor: 'rgba(245, 158, 11, 0.1)',
+          color: 'rgb(245, 158, 11)'
+        };
+      case 'danger':
+        return {
+          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+          color: 'rgb(239, 68, 68)'
+        };
+      default:
+        return {
+          backgroundColor: 'rgba(156, 163, 175, 0.1)',
+          color: 'rgb(156, 163, 175)'
+        };
+    }
+  };
+
+  return (
+    <span
+      className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${className}`}
+      style={getStyles()}
+    >
+      {children}
+    </span>
+  );
+};
+
+export default Badge;
