@@ -48,7 +48,7 @@ const Dropzone = ({
 
     return (
     <div
-        className={`border-2 border-dashed rounded-lg p-10 text-center transition-all duration-300 ease-in-out cursor-pointer ${
+        className={`border-2 border-dashed rounded-lg p-10 text-center transition-all duration-300 ease-in-out ${
         isDragOver 
             ? '' 
             : ''
@@ -60,7 +60,6 @@ const Dropzone = ({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onClick={handleButtonClick}
         onMouseEnter={(e) => {
           if (!isDragOver) {
             e.currentTarget.style.borderColor = colors.dropzone.borderHover;
