@@ -14,7 +14,7 @@ import axios from 'axios';
 import { obtenerAccessToken, obtenerRefreshToken, guardarTokens, limpiarTokens } from '../services/utils/tokenStorage';
 import sessionManager from '../services/utils/sessionManager';
 
-const API_BASE = 'http://localhost:8001/api/v1';
+const API_BASE = process.env.REACT_APP_API_BASE_URL;
 
 // Configuración de timeouts centralizada
 const TIMEOUT_CONFIG = {

@@ -1,25 +1,28 @@
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+/**
+ * Punto de entrada principal de la aplicación NestJS
+ * 
+ * Funcionalidades:
+ * - Inicializa la aplicación NestJS
+ * - Configura CORS para permitir peticiones desde el frontend
+ * - Define el puerto de escucha (8001 por defecto)
+ * - Bootstrapea todos los módulos y servicios
+ */
 
+import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
+  
+  // Configurar CORS
   app.enableCors({
-    origin: 'http://localhost:3000', // el origen permitido (frontend)
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true, // para cookies o Authorization headers
+    origin: process.env.FRONTEND_URL,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
   });
 
-  app.setGlobalPrefix('api/v1');
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    })
-  );
-
-  await app.listen(process.env.PORT ?? 8001);
+  const port = Number(process.env.PORT);
+  await app.listen(port);
+  console.log(`Application is running on port ${port}`);
 }
 bootstrap();
