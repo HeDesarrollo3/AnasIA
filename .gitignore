@@ -20,10 +20,6 @@ wheels/
 .installed.cfg
 *.egg
 
-# ocultar VotacionHibrida.py y Prediccion_VotacionHibrida_Demo.ipynb 
-VotacionHibrida.py
-Prediccion_VotacionHibrida_Demo.ipynb
-
 # Virtual Environment - FIXME: FOR PRODUCTION ONLY
 .env
 .venv
