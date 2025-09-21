@@ -5,6 +5,7 @@ import ImagePreview from '../ui/ImagePreview';
 import AnalysisResults from '../ui/AnalysisResults';
 import Button from '../ui/Button';
 import useNotificaciones from '../../hooks/useNotificaciones';
+import { predictImages } from '../../services/api/predictionService';
 
 /**
  * Componente unificado para análisis de imágenes médicas
@@ -21,7 +22,8 @@ const AnalysisPage = ({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [observations, setObservations] = useState('');
-  const { mostrarExito, mostrarInfo } = useNotificaciones();
+  const [analysisError, setAnalysisError] = useState(null);
+  const { mostrarExito, mostrarInfo, mostrarError } = useNotificaciones();
 
   const handleFilesSelect = (files) => {
     setSelectedFiles(prev => [...prev, ...files]);
@@ -36,28 +38,42 @@ const AnalysisPage = ({
     setAnalysisResults([]);
     setShowResults(false);
     setObservations('');
+    setAnalysisError(null);
   };
 
   const handleAnalyzeImages = async () => {
     if (selectedFiles.length === 0) return;
 
     setIsAnalyzing(true);
+    setAnalysisError(null);
     
-    // Simular análisis de IA (en producción esto sería una llamada a la API)
-    setTimeout(() => {
-      const mockResults = selectedFiles.map((file, index) => ({
-        fileName: file.name,
-        imageUrl: URL.createObjectURL(file),
-        prediction: Math.random() > 0.5 ? 'POSITIVO' : 'NEGATIVO',
-        confidence: Math.floor(Math.random() * 30) + 70, // 70-99%
-        pattern: patterns[Math.floor(Math.random() * patterns.length)],
-        details: 'Análisis completado con IA'
-      }));
+    try {
+      const results = await predictImages(selectedFiles, analysisType);
       
-      setAnalysisResults(mockResults);
+      // Verificar si hay errores en algún resultado
+      const errorsCount = results.filter(r => r.error).length;
+      if (errorsCount > 0 && errorsCount < results.length) {
+        mostrarInfo(
+          `${results.length - errorsCount} imágenes procesadas correctamente. ${errorsCount} con errores.`,
+          { titulo: 'Análisis Parcialmente Completado' }
+        );
+      } else if (errorsCount === 0) {
+        mostrarExito('Análisis completado exitosamente', {
+          titulo: 'Análisis Exitoso'
+        });
+      }
+      
+      setAnalysisResults(results);
       setShowResults(true);
+    } catch (error) {
+      console.error('Error en análisis:', error);
+      setAnalysisError(error.message || 'Error al procesar las imágenes');
+      mostrarError('Error al conectar con el servicio de análisis', {
+        titulo: 'Error de Conexión'
+      });
+    } finally {
       setIsAnalyzing(false);
-    }, 2000);
+    }
   };
 
   const handleConfirmResults = () => {
@@ -112,6 +128,21 @@ const AnalysisPage = ({
           acceptedFiles="image/*"
           multiple={true}
         />
+        
+        {analysisError && (
+          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+            <div className="flex">
+              <div className="ml-3">
+                <h3 className="text-sm font-medium text-red-800">
+                  Error en el análisis
+                </h3>
+                <p className="text-sm text-red-700 mt-1">
+                  {analysisError}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
         
         {selectedFiles.length > 0 && (
           <>
