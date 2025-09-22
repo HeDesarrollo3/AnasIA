@@ -1538,93 +1538,148 @@ function highlightSearchTerm(text, query) {
 function showPdfPreview(examData) {
     // Create PDF preview dialog
     const pdfDialog = document.createElement('div');
-    pdfDialog.className = 'tour-dialog pdf-preview';
-    pdfDialog.style.width = '90%';
-    pdfDialog.style.maxWidth = '800px';
+    pdfDialog.className = 'tour-dialog pdf-preview higuera-report';
+    pdfDialog.style.width = '95%';
+    pdfDialog.style.maxWidth = '1000px';
+    pdfDialog.style.height = '90vh';
     
-    // Get image file names without the #file: prefix for display purposes
-    const imageDisplayNames = examData.images.map(img => {
-        return img.replace('#file:', '');
-    });
+    // Format current date
+    const currentDate = new Date().toLocaleDateString('es-CO');
+    const currentTime = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
     
     // PDF Content
     pdfDialog.innerHTML = `
-        <div class="pdf-content">
-            <div class="pdf-header">
-                <div>
-                    <div class="pdf-title">Informe de Resultados</div>
-                    <p class="text-gray-500 mt-1">Examen de ${examData.test}</p>
-                </div>
-                <img src="Higuera Resultados.png" class="pdf-logo" alt="Logo Higuera Escalante">
-            </div>
-            
-            <div class="pdf-section">
-                <div class="pdf-section-title">Datos del paciente</div>
-                <div class="pdf-grid">
-                    <div>
-                        <p><strong>Nombre:</strong> ${examData.patientName}</p>
-                        <p><strong>Documento:</strong> ${examData.document}</p>
-                    </div>
-                    <div>
-                        <p><strong>Fecha y hora:</strong> ${examData.dateTime}</p>
-                        <p><strong>Estado:</strong> ${examData.validated ? 'Verificado' : 'Pendiente de verificación'}</p>
+        <div class="higuera-report-content">
+            <!-- Header Section -->
+            <div class="higuera-header">
+                <div class="higuera-logo-section">
+                    <div class="logo-with-nit">
+                        <img src="Higuera Logo Reporte.png" class="higuera-logo" alt="Logo Higuera Escalante">
+                        <div class="higuera-nit">NIT. 800.039.986-8</div>
                     </div>
                 </div>
-            </div>
-            
-            <div class="pdf-section">
-                <div class="pdf-section-title">Resultados del examen</div>
-                <table class="pdf-data-table">
-                    <tr>
-                        <th>Tipo de prueba</th>
-                        <th>Resultado</th>
-                    </tr>
-                    <tr>
-                        <td>${examData.test}</td>
-                        <td>${examData.result}</td>
-                    </tr>
-                </table>
                 
-                <div class="mt-4">
-                    <strong>Observaciones:</strong>
-                    <p>${examData.observations || 'No se registraron observaciones'}</p>
-                </div>
-            </div>
-            
-            <div class="pdf-section">
-                <div class="pdf-section-title">Imágenes analizadas</div>
-                <div class="pdf-images">
-                    ${examData.images.map((img, index) => `
-                        <div class="pdf-image-container">
-                            <img src="${img.replace('#file:', '')}" class="pdf-image" alt="Imagen de análisis ${index + 1}">
-                            <div class="pdf-image-label">${imageDisplayNames[index]}</div>
+                <div class="header-center-section">
+                    <!-- Service Order Title -->
+                    <div class="service-order-title">ORDEN DE SERVICIO</div>
+                    
+                    <!-- Patient and Service Info -->
+                    <div class="patient-service-info">
+                        <div class="info-row">
+                            <div class="info-field">
+                                <label>PACIENTE:</label>
+                                <div class="field-value">${examData.patientName.toUpperCase()}</div>
+                            </div>
                         </div>
-                    `).join('')}
+                        
+                        <div class="info-row">
+                            <div class="info-field">
+                                <label>SEXO:</label>
+                                <div class="field-value">_________</div>
+                            </div>
+                            <div class="info-field">
+                                <label>FECHA DE NACIMIENTO:</label>
+                                <div class="field-value">___/___/_____</div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-row">
+                            <div class="info-field">
+                                <label>IDENTIFICACIÓN:</label>
+                                <div class="field-value">${examData.document}</div>
+                            </div>
+                            <div class="info-field">
+                                <label>TELÉFONO:</label>
+                                <div class="field-value">______________</div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-row">
+                            <div class="info-field">
+                                <label>MÉDICO:</label>
+                                <div class="field-value">__________________________</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="higuera-certifications">
+                    <img src="Normas ISO/ICONTEC.png" class="certification-logo" alt="ICONTEC">
+                    <img src="Normas ISO/IQNet.png" class="certification-logo" alt="IQNet">
+                    <img src="Normas ISO/ISO 9001.png" class="certification-logo" alt="ISO 9001">
+                    <img src="Normas ISO/ISO 14001.png" class="certification-logo" alt="ISO 14001">
+                    <img src="Normas ISO/ISO 45001.png" class="certification-logo" alt="ISO 45001">
                 </div>
             </div>
             
-            <div class="pdf-section">
-                <div class="pdf-section-title">Interpretación de resultados</div>
-                <div class="pdf-grid">
-                    <div>
-                        <p><strong>Patrón detectado:</strong> ${examData.test === 'ANA\'s' ? 'Homogéneo' : 'C-ANCA'}</p>
+            <!-- Service Dates -->
+            <div class="service-dates">
+                <div class="date-field">
+                    <label>Fecha y hora de atención</label>
+                    <div class="date-value">${examData.dateTime}</div>
+                </div>
+                <div class="date-field">
+                    <label>Fecha y hora de resultados</label>
+                    <div class="date-value">${currentDate} ${currentTime}</div>
+                </div>
+                <div class="date-field">
+                    <label>Lugar de entrega</label>
+                    <div class="date-value">EMAIL: CORREO ELECTRÓNICO</div>
+                </div>
+                <div class="page-info">Página 1 de 1</div>
+            </div>
+            
+            <!-- Test Results Section -->
+            <div class="test-results-section">
+                <div class="test-title">INMUNOLOGÍA ESPECIAL - PROMÉDICA</div>
+                
+                <div class="test-details">
+                    <div class="test-name">ANTICUERPOS ANTINUCLEARES AUTOMATIZADO</div>
+                    <div class="test-technique">
+                        <span class="technique-label">Técnica:</span>
+                        <span class="technique-value">INMUNOFLUORESCENCIA INDIRECTA (IFI)</span>
+                        <span class="test-date">Fecha y hora de resultados: ${currentDate} ${currentTime}</span>
                     </div>
-                    <div>
-                        <p><strong>Sugerencia clínica:</strong> ${examData.result.includes('POSITIVO') ? 
-                            'Se recomienda correlacionar con cuadro clínico y realizar pruebas complementarias.' : 
-                            'No se recomienda acción adicional.'}</p>
+                </div>
+                
+                <div class="normal-values">
+                    <div class="normal-values-title">Valores Normales</div>
+                    <div class="normal-values-content">
+                        <div>Negativo</div>
+                        <div>Positivo desde dilución 1:80, sujeto a interpretación médica</div>
+                    </div>
+                </div>
+                
+                <div class="test-result-table">
+                    <table class="result-table">
+                        <tr class="result-row">
+                            <td class="result-label">PATRÓN 1</td>
+                            <td class="result-pattern">PATRÓN NUCLEAR HOMOGÉNEO (AC-1)</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="observations-section">
+                    <div class="observations-title">Observaciones:</div>
+                    <div class="observations-content">${examData.observations || 'Sin observaciones adicionales.'}</div>
+                </div>
+            </div>
+            
+            <!-- Signature Section -->
+            <div class="signature-section">
+                <div class="signature-line">
+                    <div class="signature-space"></div>
+                    <div class="signature-info">
+                        <div class="signature-name">María José Rodríguez García</div>
+                        <div class="signature-title">Bacterióloga TP: 8234-15</div>
                     </div>
                 </div>
             </div>
             
-            <div class="pdf-footer">
-                <p>Este documento fue generado automáticamente por el Sistema de Clasificación y Predicción de ANA's y ANCA's.</p>
-                <p>Fecha de generación: ${new Date().toLocaleString()}</p>
-            </div>
-            
-            <div class="flex justify-end mt-8 no-print">
-                <button class="btn-outline py-2 px-4 rounded-md mr-2 close-pdf-btn">Cerrar</button>
-                <button class="btn-primary py-2 px-4 rounded-md print-pdf-btn">Imprimir</button>
+            <!-- Action Buttons -->
+            <div class="report-actions no-print">
+                <button class="btn-outline py-2 px-6 rounded-md mr-3 close-pdf-btn">Cerrar</button>
+                <button class="btn-primary py-2 px-6 rounded-md print-pdf-btn">Imprimir</button>
             </div>
         </div>
     `;

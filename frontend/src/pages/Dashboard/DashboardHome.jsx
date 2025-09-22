@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { colors } from '../../config/colors';
 import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
 import useNotificaciones from '../../hooks/useNotificaciones';
 
@@ -233,39 +234,21 @@ const DashboardHome = () => {
                     </Badge>
                   </td>
                   <td className="py-3 px-4 text-sm text-center">
-                    <button
+                    <Button
+                      variant="primary"
+                      size="table"
                       onClick={() => handleVerify(item.id)}
-                      className="py-1 px-3 rounded-md text-xs mr-2 text-white transition-colors"
-                      style={{
-                        backgroundColor: colors.primary.red,
-                      }}
-                      onMouseEnter={(e) => {
-                        e.target.style.backgroundColor = colors.primary.redHover;
-                      }}
-                      onMouseLeave={(e) => {
-                        e.target.style.backgroundColor = colors.primary.red;
-                      }}
+                      className="mr-2"
                     >
                       Verificar
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="table"
                       onClick={() => handleViewDetails(item.id)}
-                      className="py-1 px-3 rounded-md text-xs border transition-colors hover:text-white"
-                      style={{
-                        borderColor: colors.primary.red,
-                        color: colors.primary.red,
-                      }}
-                      onMouseEnter={(e) => {
-                        e.target.style.backgroundColor = colors.primary.red;
-                        e.target.style.color = 'white';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.target.style.backgroundColor = 'transparent';
-                        e.target.style.color = colors.primary.red;
-                      }}
                     >
                       Ver detalles
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
