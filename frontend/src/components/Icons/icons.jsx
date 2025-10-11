@@ -72,32 +72,6 @@ const ANAIcon = ({ size = 'md', color = "currentColor", className = "" }) => (
   </svg>
 );
 
-// Icono para células ANCA (Anticuerpos Anticitoplasma de Neutrófilos)
-const ANCAIcon = ({ size = 'md', color = "currentColor", className = "" }) => (
-  <svg 
-    xmlns="http://www.w3.org/2000/svg" 
-    className={`${getSizeClasses(size)} ${className}`}
-    fill="none" 
-    viewBox="0 0 24 24" 
-    stroke={color}
-    strokeWidth="1.5"
-  >
-    {/* Cell membrane */}
-    <circle cx="12" cy="12" r="8" strokeWidth="1.5"/>
-    {/* Multi-lobed nucleus (characteristic of neutrophils) */}
-    <path d="M9 10.5C9 9.5 10 9 11 9c1 0 1.5 0.5 1.5 1.5S11.5 12 10.5 12" strokeWidth="1.5"/>
-    <path d="M13 10.5C13 9.5 14 9 15 9c1 0 1.5 0.5 1.5 1.5S15.5 12 14.5 12" strokeWidth="1.5"/>
-    <path d="M10.5 12C9.5 12 9 13 9 14c0 1 0.5 1.5 1.5 1.5S12 14.5 12 13.5" strokeWidth="1.5"/>
-    <path d="M14.5 12C13.5 12 13 13 13 14c0 1 0.5 1.5 1.5 1.5S16 14.5 16 13.5" strokeWidth="1.5"/>
-    {/* Granules in cytoplasm */}
-    <circle cx="9" cy="11" r="0.5" strokeWidth="1"/>
-    <circle cx="15" cy="11" r="0.5" strokeWidth="1"/>
-    <circle cx="10" cy="14" r="0.5" strokeWidth="1"/>
-    <circle cx="14" cy="14" r="0.5" strokeWidth="1"/>
-    <circle cx="12" cy="12.5" r="0.5" strokeWidth="1"/>
-  </svg>
-);
-
 // Iconos legacy para compatibilidad
 const CellIcon = ({ size = 'md', color = "currentColor", className = "" }) => (
   <svg 
@@ -168,7 +142,6 @@ export const Icons = {
   
   // === ANÁLISIS MÉDICO ===
   ana: ANAIcon,
-  anca: ANCAIcon,
   microscope: createLucideWrapper(Microscope),
   
   // === ACCIONES PRINCIPALES ===
@@ -187,7 +160,6 @@ export const Icons = {
   
   // === ICONOS LEGACY (compatibilidad) ===
   anas: ANAIcon, // Alias para compatibilidad
-  ancas: ANCAIcon, // Alias para compatibilidad
   cell: CellIcon,
   cellComplex: CellComplexIcon,
   configuracion: createLucideWrapper(Settings) // Alias para compatibilidad

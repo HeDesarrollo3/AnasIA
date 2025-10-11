@@ -145,7 +145,7 @@ const ReportModal = ({ isOpen, onClose, examData }) => {
               
               <div style={reportStyles.testDetails}>
                 <div style={reportStyles.testName}>
-                  {examData.testType === 'ANA\'s' ? 'ANTICUERPOS ANTINUCLEARES AUTOMATIZADO' : 'ANTICUERPOS ANCA AUTOMATIZADO'}
+                  ANTICUERPOS ANTINUCLEARES AUTOMATIZADO
                 </div>
                 <div style={reportStyles.testTechnique}>
                   <span style={reportStyles.techniqueLabel}>Técnica:</span>
@@ -168,7 +168,7 @@ const ReportModal = ({ isOpen, onClose, examData }) => {
                     <tr style={reportStyles.resultRow}>
                       <td style={reportStyles.resultLabel}>PATRÓN 1</td>
                       <td style={reportStyles.resultPattern}>
-                        {examData.testType === 'ANA\'s' ? 'PATRÓN NUCLEAR HOMOGÉNEO (AC-1)' : 'PATRÓN CITOPLASMÁTICO (c-ANCA)'}
+                        PATRÓN NUCLEAR HOMOGÉNEO (AC-1)
                       </td>
                     </tr>
                   </tbody>

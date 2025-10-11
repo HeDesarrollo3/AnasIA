@@ -9,7 +9,7 @@ import { predictImages } from '../../services/api/predictionService';
 
 /**
  * Componente unificado para análisis de imágenes médicas
- * Reemplaza la duplicación entre DashboardAncas y DashboardAnas
+ * Reemplaza la duplicación entre diferentes tipos de análisis
  */
 const AnalysisPage = ({ 
   title, 

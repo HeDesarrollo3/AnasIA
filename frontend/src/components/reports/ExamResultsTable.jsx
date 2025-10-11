@@ -1,7 +1,7 @@
 import React from 'react';
 import { colors } from '../../config/colors';
 import { formatDate } from '../../services/utils/examUtils';
-import ExamResultBadge from '../ui/ExamResultBadge';
+import ResultWithPattern from '../ui/ResultWithPattern';
 import ReportActions from '../common/ReportActions';
 import EmptyState from '../ui/EmptyState';
 import Pagination from '../ui/Pagination';
@@ -103,7 +103,11 @@ const ExamResultsTable = ({
                   {exam.testType}
                 </td>
                 <td className="py-3 px-4 text-sm text-center">
-                  <ExamResultBadge result={exam.result} confidence={exam.confidence} />
+                  <ResultWithPattern 
+                    pattern={exam.pattern}
+                    result={exam.result}
+                    confidence={exam.confidence}
+                  />
                 </td>
                 <td className="py-3 px-4 text-sm text-center">
                   <ReportActions 

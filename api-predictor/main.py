@@ -1,7 +1,6 @@
 """
 API de predicción de imágenes usando YOLOv8
-Autor: InmunoAI
-Descripción: API REST para generar predicciones de imágenes médicas
+Descripción: API REST para generar predicciones de imágenes
 """
 
 import uvicorn

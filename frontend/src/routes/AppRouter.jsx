@@ -4,7 +4,6 @@ import LoginPage from '../pages/login/LoginPage';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import DashboardHome from '../pages/Dashboard/DashboardHome';
 import DashboardAnas from '../pages/Dashboard/DashboardAnas';
-import DashboardAncas from '../pages/Dashboard/DashboardAncas';
 import DashboardReports from '../pages/Dashboard/DashboardReports';
 import DashboardTraceability from '../pages/Dashboard/DashboardTraceability';
 import DashboardSettings from '../pages/Dashboard/DashboardSettings';
@@ -62,7 +61,6 @@ const AppRouter = () => {
           <Route index element={<Navigate to="/dashboard/inicio" replace />} />
           <Route path="inicio" element={<DashboardHome />} />
           <Route path="anas" element={<DashboardAnas />} />
-          <Route path="ancas" element={<DashboardAncas />} />
           <Route path="reportes" element={<DashboardReports />} />
           <Route path="trazabilidad" element={<DashboardTraceability />} />
           <Route path="configuracion" element={<DashboardSettings />} />

@@ -50,7 +50,7 @@ const getPredictionResult = (prediction, confidence) => {
 /**
  * Realiza predicción de imágenes usando la API de FastAPI
  * @param {File[]} imageFiles - Array de archivos de imagen
- * @param {string} analysisType - Tipo de análisis ('anas' o 'ancas')
+ * @param {string} analysisType - Tipo de análisis (actualmente solo 'anas')
  * @returns {Promise<Array>} Resultados de predicción formateados
  */
 export const predictImages = async (imageFiles, analysisType = 'anas') => {

@@ -23,12 +23,6 @@ const DashboardSidebar = ({ collapsed, onToggle }) => {
       icon: <Icon name="ana" size="md" className="text-gray-600" />
     },
     {
-      id: 'ancas',
-      label: "ANCA's",
-      path: '/dashboard/ancas',
-      icon: <Icon name="anca" size="md" className="text-gray-600" />
-    },
-    {
       id: 'reportes',
       label: 'Reportes',
       path: '/dashboard/reportes',

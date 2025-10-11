@@ -62,18 +62,41 @@ class PredictionService:
         except Exception:
             return False
     
+    def _aplicar_clahe_filtro(self, imagen: np.ndarray) -> np.ndarray:
+        """
+        Aplica CLAHE + Filtro Gaussiano al canal verde de la imagen.
+        
+        Args:
+            imagen (np.ndarray): Imagen en formato BGR o RGB
+            
+        Returns:
+            np.ndarray: Imagen preprocesada (canal verde con CLAHE + filtro)
+        """
+        # Extraer canal verde (índice 1 en BGR o RGB)
+        canal_verde = imagen[:, :, 1]
+        
+        # Aplicar CLAHE (Contrast Limited Adaptive Histogram Equalization)
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        imagen_clahe = clahe.apply(canal_verde)
+        
+        # Aplicar filtro gaussiano para reducir ruido
+        imagen_filtrada = cv2.GaussianBlur(imagen_clahe, (3, 3), 0)
+        
+        return imagen_filtrada
+    
     def _create_patches(self, image: np.ndarray, patch_size: int = 640, overlap: float = 0.4) -> list:
         """
         Crear parches de una imagen con overlap
         
         Args:
-            image: Imagen en escala de grises como array numpy
+            image: Imagen preprocesada con CLAHE + Filtro Gaussiano (en escala de grises)
             patch_size: Tamaño de los parches (default 640)
             overlap: Solapamiento entre parches (default 0.4 = 40%)
             
         Returns:
             Lista de parches
         """
+        # La imagen ya viene procesada en escala de grises desde _aplicar_clahe_filtro
         if len(image.shape) == 3:
             # Si la imagen tiene múltiples canales, convertir a escala de grises
             if image.shape[2] == 3:
@@ -203,8 +226,18 @@ class PredictionService:
             image_pil = Image.open(io.BytesIO(image_data))
             image_array = np.array(image_pil)
             
-            # Crear parches
-            patches = self._create_patches(image_array, patch_size=640, overlap=0.4)
+            # Aplicar CLAHE + Filtro Gaussiano para mejorar contraste
+            # Esto se hace antes de crear los parches
+            if len(image_array.shape) == 3:
+                # Si la imagen tiene múltiples canales, aplicar mejora de contraste
+                print("Aplicando CLAHE + Filtro Gaussiano para mejorar contraste...")
+                image_procesada = self._aplicar_clahe_filtro(image_array)
+            else:
+                # Si ya está en escala de grises, usar directamente
+                image_procesada = image_array
+            
+            # Crear parches de la imagen procesada
+            patches = self._create_patches(image_procesada, patch_size=640, overlap=0.4)
             
             # Listas para almacenar predicciones de parches
             patch_predictions = []

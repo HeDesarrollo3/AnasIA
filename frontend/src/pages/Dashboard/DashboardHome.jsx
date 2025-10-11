@@ -3,6 +3,7 @@ import { colors } from '../../config/colors';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
+import ResultWithPattern from '../../components/ui/ResultWithPattern';
 import useNotificaciones from '../../hooks/useNotificaciones';
 
 const DashboardHome = () => {
@@ -20,7 +21,9 @@ const DashboardHome = () => {
       cedula: '1098765432',
       dateTime: '2025-05-15 09:30',
       testType: "ANA's",
-      result: 'POSITIVO - 95%',
+      result: 'POSITIVO',
+      confidence: 95,
+      pattern: 'Nuclear',
       resultType: 'success'
     },
     {
@@ -28,8 +31,10 @@ const DashboardHome = () => {
       patientName: 'Juan Pérez',
       cedula: '1087654321',
       dateTime: '2025-05-15 10:15',
-      testType: "ANCA's",
-      result: 'NEGATIVO - 87%',
+      testType: "ANA's",
+      result: 'NEGATIVO',
+      confidence: 87,
+      pattern: 'Negativo',
       resultType: 'danger'
     },
     {
@@ -38,7 +43,9 @@ const DashboardHome = () => {
       cedula: '1076543210',
       dateTime: '2025-05-15 11:00',
       testType: "ANA's",
-      result: 'POSITIVO - 78%',
+      result: 'POSITIVO',
+      confidence: 78,
+      pattern: 'Mitótico',
       resultType: 'warning'
     },
     {
@@ -46,8 +53,10 @@ const DashboardHome = () => {
       patientName: 'Ana Martínez',
       cedula: '1065432109',
       dateTime: '2025-05-15 11:45',
-      testType: "ANCA's",
-      result: 'POSITIVO - 92%',
+      testType: "ANA's",
+      result: 'POSITIVO',
+      confidence: 92,
+      pattern: 'Citoplasmático',
       resultType: 'success'
     },
     {
@@ -56,7 +65,9 @@ const DashboardHome = () => {
       cedula: '1054321098',
       dateTime: '2025-05-15 12:30',
       testType: "ANA's",
-      result: 'NEGATIVO - 89%',
+      result: 'NEGATIVO',
+      confidence: 89,
+      pattern: 'Negativo',
       resultType: 'danger'
     },
     {
@@ -64,8 +75,10 @@ const DashboardHome = () => {
       patientName: 'Laura García',
       cedula: '1043210987',
       dateTime: '2025-05-15 13:15',
-      testType: "ANCA's",
-      result: 'POSITIVO - 85%',
+      testType: "ANA's",
+      result: 'POSITIVO',
+      confidence: 85,
+      pattern: 'Nuclear',
       resultType: 'warning'
     },
     {
@@ -74,7 +87,9 @@ const DashboardHome = () => {
       cedula: '1032109876',
       dateTime: '2025-05-15 14:00',
       testType: "ANA's",
-      result: 'NEGATIVO - 91%',
+      result: 'NEGATIVO',
+      confidence: 91,
+      pattern: 'Negativo',
       resultType: 'danger'
     }
   ];
@@ -168,7 +183,6 @@ const DashboardHome = () => {
             >
               <option value="">Todos los tipos</option>
               <option value="ANA's">ANA's</option>
-              <option value="ANCA's">ANCA's</option>
             </select>
           </div>
         </div>
@@ -225,13 +239,17 @@ const DashboardHome = () => {
                   <td className="py-3 px-4 text-sm text-gray-700 text-center">
                     {item.dateTime}
                   </td>
-                  <td className="py-3 px-4 text-sm text-gray-700 text-center">
-                    {item.testType}
+                  <td className="py-3 px-4 text-sm text-center">
+                    <Badge type="info">
+                      {item.testType}
+                    </Badge>
                   </td>
                   <td className="py-3 px-4 text-sm text-center">
-                    <Badge type={item.resultType}>
-                      {item.result}
-                    </Badge>
+                    <ResultWithPattern 
+                      pattern={item.pattern}
+                      result={item.result}
+                      confidence={item.confidence}
+                    />
                   </td>
                   <td className="py-3 px-4 text-sm text-center">
                     <Button
