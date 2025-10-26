@@ -27,7 +27,7 @@ const { execSync } = require('child_process');
 const path = require('path');
 
 try {
-  console.log('🚀 Iniciando creación del usuario administrador...');
+  console.log('Iniciando creación del usuario administrador...');
   
   // Cambiar al directorio del proyecto
   process.chdir(path.dirname(__filename) + '/../..');
@@ -38,7 +38,7 @@ try {
   });
   
 } catch (error) {
-  console.error('❌ Error ejecutando el script:', error.message);
+  console.error('Error ejecutando el script:', error.message);
   process.exit(1);
 }
 

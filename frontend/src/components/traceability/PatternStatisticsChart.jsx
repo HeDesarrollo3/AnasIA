@@ -200,33 +200,29 @@ const PatternStatisticsChart = ({
   );
 
   return (
-    <div className={`bg-white p-6 rounded-lg shadow-md ${className}`}>
+    <div className={className}>
       {/* Header del gráfico */}
       <div className="mb-6">
         <h2 
-          className="text-xl font-bold mb-2"
-          style={{ color: colors.primary.red }}
+          className="text-base font-semibold mb-2 text-gray-800"
         >
           {title}
         </h2>
-        <p className="text-sm text-gray-600">
-          Total de registros analizados: <span className="font-semibold">{totalRecords}</span>
-        </p>
-        <p className="text-xs text-gray-500 mt-1 italic">
-          * Solo se incluyen resultados validados por expertos
+        <p className="text-sm text-gray-500">
+          Total de registros analizados: <span className="font-semibold text-gray-700">{totalRecords}</span>
         </p>
       </div>
 
       {/* Contenedor del gráfico */}
-      <div className="w-full" style={{ height: '400px' }}>
+      <div className="w-full" style={{ height: '350px' }}>
         {totalRecords > 0 ? (
           <Bar data={chartData} options={chartOptions} />
         ) : (
           <div 
-            className="flex items-center justify-center h-full bg-gray-50 rounded-lg border-2 border-dashed"
-            style={{ borderColor: colors.border.light }}
+            className="flex items-center justify-center h-full bg-gray-50 rounded-lg border"
+            style={{ borderColor: '#E5E7EB' }}
           >
-            <p className="text-gray-500 text-center">
+            <p className="text-gray-400 text-center">
               No hay datos disponibles para mostrar
             </p>
           </div>
@@ -235,7 +231,7 @@ const PatternStatisticsChart = ({
 
       {/* Leyenda personalizada con estadísticas detalladas */}
       {totalRecords > 0 && (
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
           {Object.entries(ANA_PATTERNS).map(([key, pattern]) => {
             const count = statistics[pattern];
             const percentage = totalRecords > 0 
@@ -245,26 +241,25 @@ const PatternStatisticsChart = ({
             return (
               <div 
                 key={key}
-                className="flex items-center space-x-3 p-3 rounded-lg border"
+                className="flex items-center space-x-3 p-3 rounded-lg border bg-white"
                 style={{ 
-                  borderColor: colors.border.light,
-                  backgroundColor: colors.background.lightGray 
+                  borderColor: '#E5E7EB'
                 }}
               >
                 <div 
-                  className="w-4 h-4 rounded"
+                  className="w-3 h-3 rounded-sm flex-shrink-0"
                   style={{ 
                     backgroundColor: PATTERN_COLORS[pattern].background 
                   }}
                 />
-                <div className="flex-1">
-                  <p className="text-xs font-medium text-gray-700">
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-gray-600 truncate">
                     {pattern}
                   </p>
-                  <p className="text-lg font-bold" style={{ color: colors.text.dark }}>
+                  <p className="text-base font-bold text-gray-800">
                     {count}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-400">
                     {percentage}%
                   </p>
                 </div>

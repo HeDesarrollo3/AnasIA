@@ -31,9 +31,11 @@ import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt'
 import { PasswordService } from './password.service';
 import { TokenBlacklistService } from './token-blacklist.service';
+import { TokenType } from '../entities/auth/blacklisted-token.types';
+import { UserRole } from '../entities/users/usuario.types';
 
 type AuthInput = { username: string; password: string };
-type SignInData = { userId: number; username: string };
+type SignInData = { userId: number; username: string; role: UserRole };
 type AuthResult = { refresh: string; access: string };
 
 @Injectable()
@@ -60,6 +62,13 @@ export class AuthService {
         const user = await this.usersService.findUserByName(input.username);
 
         if (user && await this.passwordService.validatePassword(input.password, user.password)) {
+            // Obtener información completa del usuario para incluir el rol
+            const fullUser = await this.usersService.findById(user.userId);
+            
+            if (!fullUser.isActive) {
+                return null; // Usuario inactivo
+            }
+
             // Update last login timestamp
             try {
                 await this.usersService.updateLastLogin(user.userId);
@@ -71,6 +80,7 @@ export class AuthService {
             return {
                 userId: user.userId,
                 username: user.username,
+                role: fullUser.role,
             };
         }
         return null;
@@ -80,6 +90,7 @@ export class AuthService {
         const tokenPayLoad = {
             sub: user.userId,
             username: user.username,
+            role: user.role,
         };
 
         // Generar token de acceso (corta duración)
@@ -101,12 +112,6 @@ export class AuthService {
 
     async refreshAccessToken(refreshToken: string): Promise<{ access: string }> {
         try {
-            // Verificar si el token está en la blacklist
-            const isBlacklisted = await this.tokenBlacklistService.isTokenBlacklisted(refreshToken);
-            if (isBlacklisted) {
-                throw new UnauthorizedException('Token de refresco ha sido revocado');
-            }
-
             // Verificar y decodificar el refresh token
             const payload = await this.jwtService.verifyAsync(refreshToken);
             
@@ -115,16 +120,23 @@ export class AuthService {
                 throw new UnauthorizedException('Token inválido');
             }
 
+            // Verificar si el token está en la blacklist
+            const isBlacklisted = await this.tokenBlacklistService.isTokenBlacklisted(payload.sub, TokenType.REFRESH);
+            if (isBlacklisted) {
+                throw new UnauthorizedException('Token de refresco ha sido revocado');
+            }
+
             // Verificar que el usuario aún existe y está activo
             const user = await this.usersService.findById(payload.sub);
-            if (!user || !user.is_active) {
+            if (!user || !user.isActive) {
                 throw new UnauthorizedException('Usuario no encontrado o inactivo');
             }
 
             // Generar nuevo token de acceso
             const newTokenPayload = {
-                sub: user.id,
+                sub: user.userId,
                 username: user.username,
+                role: user.role,
             };
 
             const newAccessToken = await this.jwtService.signAsync(newTokenPayload, {
@@ -156,33 +168,38 @@ export class AuthService {
                 throw new UnauthorizedException('Token no pertenece al usuario');
             }
 
-            // Agregar el token a la blacklist
-            const result = await this.tokenBlacklistService.blacklistToken(
-                refreshToken,
-                'refresh',
-                userId,
-                'Logout voluntario'
-            );
-
-            if (result.isAlreadyBlacklisted) {
+            // Verificar si ya está en la blacklist
+            const isAlreadyBlacklisted = await this.tokenBlacklistService.isTokenBlacklisted(userId, TokenType.REFRESH);
+            
+            if (isAlreadyBlacklisted) {
                 return { message: 'El token ya estaba en la blacklist. Sesión cerrada exitosamente' };
             }
+
+            // Agregar el token a la blacklist
+            await this.tokenBlacklistService.blacklistToken(
+                TokenType.REFRESH,
+                userId,
+                new Date(payload.exp * 1000)
+            );
 
             return { message: 'Sesión cerrada exitosamente' };
 
         } catch (error) {
             if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
-                // Incluso si el token está expirado, lo agregamos a la blacklist por seguridad
-                const result = await this.tokenBlacklistService.blacklistToken(
-                    refreshToken,
-                    'refresh',
-                    userId,
-                    'Logout con token expirado'
-                );
-
-                if (result.isAlreadyBlacklisted) {
+                // Verificar si ya está en la blacklist
+                const isAlreadyBlacklisted = await this.tokenBlacklistService.isTokenBlacklisted(userId, TokenType.REFRESH);
+                
+                if (isAlreadyBlacklisted) {
                     return { message: 'El token ya estaba en la blacklist. Sesión cerrada exitosamente' };
                 }
+
+                // Incluso si el token está expirado, lo agregamos a la blacklist por seguridad
+                // Usar una fecha de expiración en el futuro para tokens expirados
+                await this.tokenBlacklistService.blacklistToken(
+                    TokenType.REFRESH,
+                    userId,
+                    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 días desde ahora
+                );
 
                 return { message: 'Sesión cerrada exitosamente' };
             }

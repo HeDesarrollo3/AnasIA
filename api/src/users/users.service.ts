@@ -31,13 +31,16 @@
 
 import { Injectable, Inject, NotFoundException, ConflictException } from '@nestjs/common';
 import { Repository } from 'typeorm';
-import { Usuario } from './entities/users.entity';
-import { DocumentType, UserRole } from './usuario.types';
+import { User } from '../entities/users/users.entity';
+import { UserRole } from '../entities/users/usuario.types';
 import { PasswordService } from '../auth/password.service';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateUserDto } from '../DTOs/users/create-user.dto';
+import { UpdateUserDto } from '../DTOs/users/update-user.dto';
+import { UserListDto } from '../DTOs/users/user-list.dto';
+import { UserDetailDto } from '../DTOs/users/user-detail.dto';
+import { PaginatedResponseDto } from '../DTOs/users/pagination-query.dto';
 
-export type User = {
+export type UserAuth = {
     userId: number;
     username: string;
     password: string;
@@ -46,14 +49,14 @@ export type User = {
 @Injectable()
 export class UsersService {
   constructor(
-    @Inject('USUARIO_REPOSITORY')
-    private usuarioRepository: Repository<Usuario>,
+    @Inject('USER_REPOSITORY')
+    private userRepository: Repository<User>,
     private passwordService: PasswordService,
   ) {}
 
-  async findAll(): Promise<Usuario[]> {
+  async findAll(): Promise<User[]> {
     try {
-      return await this.usuarioRepository.find({
+      return await this.userRepository.find({
         select: {
           password: false // Excluir solo la contraseña
         }
@@ -64,10 +67,59 @@ export class UsersService {
     }
   }
 
-  async findById(id: number): Promise<Usuario> {
+  async findAllPaginated(page: number = 1, limit: number = 10): Promise<PaginatedResponseDto<UserListDto>> {
     try {
-      const user = await this.usuarioRepository.findOne({
-        where: { id }
+      // Validar y establecer valores por defecto
+      const currentPage = Math.max(1, page);
+      const itemsPerPage = Math.min(Math.max(1, limit), 100); // Máximo 100 items por página
+      const skip = (currentPage - 1) * itemsPerPage;
+
+      // Obtener usuarios paginados y total
+      const [users, total] = await this.userRepository.findAndCount({
+        select: {
+          userId: true,
+          username: true,
+          fullName: true,
+          email: true,
+          position: true,
+          role: true,
+          lastLogin: true,
+        },
+        skip,
+        take: itemsPerPage,
+        order: {
+          dateJoined: 'DESC', // Ordenar por fecha de registro, más recientes primero
+        },
+      });
+
+      // Mapear a DTO
+      const data: UserListDto[] = users.map(user => ({
+        userId: user.userId,
+        username: user.username,
+        fullName: user.fullName,
+        email: user.email,
+        position: user.position,
+        role: user.role,
+        lastLogin: user.lastLogin,
+      }));
+
+      return {
+        data,
+        total,
+        page: currentPage,
+        limit: itemsPerPage,
+        totalPages: Math.ceil(total / itemsPerPage),
+      };
+    } catch (error) {
+      console.error('Error fetching paginated users:', error);
+      throw error;
+    }
+  }
+
+  async findById(id: number): Promise<User> {
+    try {
+      const user = await this.userRepository.findOne({
+        where: { userId: id }
       });
       
       if (!user) {
@@ -84,9 +136,52 @@ export class UsersService {
     }
   }
 
-  async findByUsername(username: string): Promise<Usuario | null> {
+  async findByIdDetailed(id: number): Promise<UserDetailDto> {
     try {
-      return await this.usuarioRepository.findOne({
+      const user = await this.userRepository.findOne({
+        where: { userId: id },
+        select: {
+          userId: true,
+          username: true,
+          fullName: true,
+          email: true,
+          position: true,
+          professionalCard: true,
+          role: true,
+          isActive: true,
+          dateJoined: true,
+          lastLogin: true,
+        },
+      });
+      
+      if (!user) {
+        throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
+      }
+      
+      return {
+        userId: user.userId,
+        username: user.username,
+        fullName: user.fullName,
+        email: user.email,
+        position: user.position,
+        professionalCard: user.professionalCard,
+        role: user.role,
+        isActive: user.isActive,
+        dateJoined: user.dateJoined,
+        lastLogin: user.lastLogin,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      console.error('Error finding user by ID:', error);
+      throw error;
+    }
+  }
+
+  async findByUsername(username: string): Promise<User | null> {
+    try {
+      return await this.userRepository.findOne({
         where: { username }
       });
     } catch (error) {
@@ -95,9 +190,9 @@ export class UsersService {
     }
   }
 
-  async findByEmail(email: string): Promise<Usuario | null> {
+  async findByEmail(email: string): Promise<User | null> {
     try {
-      return await this.usuarioRepository.findOne({
+      return await this.userRepository.findOne({
         where: { email }
       });
     } catch (error) {
@@ -106,47 +201,44 @@ export class UsersService {
     }
   }
 
-  async findByDocumentNumber(document_number: string): Promise<Usuario | null> {
-    try {
-      return await this.usuarioRepository.findOne({
-        where: { document_number }
-      });
-    } catch (error) {
-      console.error('Error finding user by document number:', error);
-      throw error;
-    }
-  }
-
-  async create(userData: CreateUserDto): Promise<Usuario> {
+  async create(userData: CreateUserDto): Promise<UserDetailDto> {
     try {
       // Check if username already exists
       const existingUserByUsername = await this.findByUsername(userData.username);
       if (existingUserByUsername) {
-        throw new ConflictException('Username already exists');
+        throw new ConflictException('El nombre de usuario ya existe');
       }
 
       // Check if email already exists
       const existingUserByEmail = await this.findByEmail(userData.email);
       if (existingUserByEmail) {
-        throw new ConflictException('Email already exists');
-      }
-
-      // Check if document number already exists
-      const existingUserByDocument = await this.findByDocumentNumber(userData.document_number);
-      if (existingUserByDocument) {
-        throw new ConflictException('Document number already exists');
+        throw new ConflictException('El correo electrónico ya existe');
       }
 
       // Hash the password before saving
       const hashedPassword = await this.passwordService.hashPassword(userData.password);
 
-      const newUser = this.usuarioRepository.create({
+      const newUser = this.userRepository.create({
         ...userData,
         password: hashedPassword,
         role: userData.role || UserRole.ESTANDAR,
       });
 
-      return await this.usuarioRepository.save(newUser);
+      const savedUser = await this.userRepository.save(newUser);
+
+      // Retornar DTO sin la contraseña
+      return {
+        userId: savedUser.userId,
+        username: savedUser.username,
+        fullName: savedUser.fullName,
+        email: savedUser.email,
+        position: savedUser.position,
+        professionalCard: savedUser.professionalCard,
+        role: savedUser.role,
+        isActive: savedUser.isActive,
+        dateJoined: savedUser.dateJoined,
+        lastLogin: savedUser.lastLogin,
+      };
     } catch (error) {
       if (error instanceof ConflictException) {
         throw error;
@@ -156,15 +248,40 @@ export class UsersService {
     }
   }
 
-  async update(id: number, updateData: UpdateUserDto): Promise<Usuario> {
+  async update(id: number, updateData: UpdateUserDto): Promise<UserDetailDto> {
     try {
       const user = await this.findById(id);
+      
+      // Si se está actualizando el email, verificar que no exista
+      if (updateData.email && updateData.email !== user.email) {
+        const existingUserByEmail = await this.findByEmail(updateData.email);
+        if (existingUserByEmail) {
+          throw new ConflictException('El correo electrónico ya existe');
+        }
+      }
       
       // Update only provided fields
       Object.assign(user, updateData);
       
-      return await this.usuarioRepository.save(user);
+      const updatedUser = await this.userRepository.save(user);
+
+      // Retornar DTO sin la contraseña
+      return {
+        userId: updatedUser.userId,
+        username: updatedUser.username,
+        fullName: updatedUser.fullName,
+        email: updatedUser.email,
+        position: updatedUser.position,
+        professionalCard: updatedUser.professionalCard,
+        role: updatedUser.role,
+        isActive: updatedUser.isActive,
+        dateJoined: updatedUser.dateJoined,
+        lastLogin: updatedUser.lastLogin,
+      };
     } catch (error) {
+      if (error instanceof ConflictException || error instanceof NotFoundException) {
+        throw error;
+      }
       console.error('Error updating user:', error);
       throw error;
     }
@@ -173,29 +290,29 @@ export class UsersService {
   async remove(id: number): Promise<void> {
     try {
       const user = await this.findById(id);
-      await this.usuarioRepository.remove(user);
+      await this.userRepository.remove(user);
     } catch (error) {
       console.error('Error removing user:', error);
       throw error;
     }
   }
 
-  async softDelete(id: number): Promise<Usuario> {
+  async softDelete(id: number): Promise<User> {
     try {
       const user = await this.findById(id);
-      user.is_active = false;
-      return await this.usuarioRepository.save(user);
+      user.isActive = false;
+      return await this.userRepository.save(user);
     } catch (error) {
       console.error('Error soft deleting user:', error);
       throw error;
     }
   }
 
-  async activate(id: number): Promise<Usuario> {
+  async activate(id: number): Promise<User> {
     try {
       const user = await this.findById(id);
-      user.is_active = true;
-      return await this.usuarioRepository.save(user);
+      user.isActive = true;
+      return await this.userRepository.save(user);
     } catch (error) {
       console.error('Error activating user:', error);
       throw error;
@@ -204,9 +321,12 @@ export class UsersService {
 
   async updateLastLogin(id: number): Promise<void> {
     try {
-      await this.usuarioRepository.update(id, { 
-        last_login: new Date() 
-      });
+      // Usar save en lugar de update para que TypeORM maneje correctamente la zona horaria
+      const user = await this.userRepository.findOne({ where: { userId: id } });
+      if (user) {
+        user.lastLogin = new Date();
+        await this.userRepository.save(user);
+      }
     } catch (error) {
       console.error('Error updating last login:', error);
       throw error;
@@ -214,20 +334,20 @@ export class UsersService {
   }
 
   // Methods for auth service compatibility
-  async findUserByName(username: string): Promise<User | undefined> {
+  async findUserByName(username: string): Promise<UserAuth | undefined> {
     try {
-      const usuario = await this.usuarioRepository.findOne({
+      const user = await this.userRepository.findOne({
         where: { username }
       });
 
-      if (!usuario) {
+      if (!user) {
         return undefined;
       }
 
       return {
-        userId: usuario.id,
-        username: usuario.username,
-        password: usuario.password,
+        userId: user.userId,
+        username: user.username,
+        password: user.password,
       };
     } catch (error) {
       console.error('Error finding user by name:', error);
@@ -235,20 +355,20 @@ export class UsersService {
     }
   }
 
-  async findUserById(userId: number): Promise<User | undefined> {
+  async findUserById(userId: number): Promise<UserAuth | undefined> {
     try {
-      const usuario = await this.usuarioRepository.findOne({
-        where: { id: userId }
+      const user = await this.userRepository.findOne({
+        where: { userId }
       });
 
-      if (!usuario) {
+      if (!user) {
         return undefined;
       }
 
       return {
-        userId: usuario.id,
-        username: usuario.username,
-        password: usuario.password,
+        userId: user.userId,
+        username: user.username,
+        password: user.password,
       };
     } catch (error) {
       console.error('Error finding user by ID:', error);
@@ -256,10 +376,10 @@ export class UsersService {
     }
   }
 
-  async findActiveUsers(): Promise<Usuario[]> {
+  async findActiveUsers(): Promise<User[]> {
     try {
-      return await this.usuarioRepository.find({
-        where: { is_active: true },
+      return await this.userRepository.find({
+        where: { isActive: true },
         select: {
           password: false // Excluir solo la contraseña
         }
@@ -270,9 +390,9 @@ export class UsersService {
     }
   }
 
-  async findUsersByRole(role: UserRole): Promise<Usuario[]> {
+  async findUsersByRole(role: UserRole): Promise<User[]> {
     try {
-      return await this.usuarioRepository.find({
+      return await this.userRepository.find({
         where: { role },
         select: {
           password: false // Excluir solo la contraseña
@@ -285,45 +405,35 @@ export class UsersService {
   }
 
   async getProfile(userId: number): Promise<{
-    id: number;
+    userId: number;
     username: string;
     email: string;
-    first_name: string;
-    middle_name?: string;
-    last_name: string;
-    second_last_name?: string;
-    document_type: DocumentType;
-    document_number: string;
-    phone_prefix: string;
-    phone: string;
+    fullName: string;
+    position: string;
+    professionalCard: string;
     role: UserRole;
-    date_joined: Date;
-    is_active: boolean;
+    dateJoined: Date;
+    isActive: boolean;
   }> {
     try {
-      const usuario = await this.usuarioRepository.findOne({
-        where: { id: userId }
+      const user = await this.userRepository.findOne({
+        where: { userId }
       });
 
-      if (!usuario) {
+      if (!user) {
         throw new NotFoundException('Usuario no encontrado');
       }
 
       return {
-        id: usuario.id,
-        username: usuario.username,
-        email: usuario.email,
-        first_name: usuario.first_name,
-        middle_name: usuario.middle_name,
-        last_name: usuario.last_name,
-        second_last_name: usuario.second_last_name,
-        document_type: usuario.document_type,
-        document_number: usuario.document_number,
-        phone_prefix: usuario.phone_prefix,
-        phone: usuario.phone,
-        role: usuario.role,
-        date_joined: usuario.date_joined,
-        is_active: usuario.is_active
+        userId: user.userId,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        position: user.position,
+        professionalCard: user.professionalCard,
+        role: user.role,
+        dateJoined: user.dateJoined,
+        isActive: user.isActive
       };
     } catch (error) {
       if (error instanceof NotFoundException) {

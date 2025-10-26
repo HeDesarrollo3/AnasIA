@@ -5,17 +5,17 @@
  * 
  * Características:
  * - Todos los campos son opcionales (actualización parcial)
- * - No incluye campos inmutables como id, username, password
- * - Permite actualización de información personal y de contacto
+ * - No incluye campos inmutables como userId, username, password, lastLogin
+ * - Permite actualización de información personal
  * - Incluye rol y estado activo para administradores
  * 
  * Campos actualizables:
- * - first_name, last_name: Nombres principales
- * - middle_name, second_last_name: Nombres adicionales
+ * - fullName: Nombre completo
  * - email: Correo electrónico (con validación de unicidad)
- * - phone_prefix, phone: Información telefónica
+ * - position: Cargo o posición
+ * - professionalCard: Tarjeta profesional
  * - role: Rol del usuario (solo por administradores)
- * - is_active: Estado activo/inactivo (solo por administradores)
+ * - isActive: Estado activo/inactivo (solo por administradores)
  * 
  * Uso típico:
  * - Actualización de perfil por el usuario
@@ -23,16 +23,13 @@
  * - Cambios de rol y estado
  */
 
-import { UserRole } from '../usuario.types';
+import { UserRole } from '../../entities/users/usuario.types';
 
-export interface UpdateUserDto {
-  first_name?: string;
-  last_name?: string;
+export class UpdateUserDto {
+  fullName?: string;
   email?: string;
-  phone_prefix?: string;
-  phone?: string;
-  middle_name?: string;
-  second_last_name?: string;
+  position?: string;
+  professionalCard?: string;
   role?: UserRole;
-  is_active?: boolean;
+  isActive?: boolean;
 }

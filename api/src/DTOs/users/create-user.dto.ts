@@ -5,35 +5,29 @@
  * 
  * Campos obligatorios:
  * - username: Nombre de usuario único
- * - first_name, last_name: Nombres y apellidos principales
+ * - fullName: Nombre completo del usuario
  * - email: Correo electrónico único
  * - password: Contraseña en texto plano (se hasheará automáticamente)
- * - phone_prefix, phone: Información telefónica completa
- * - document_type, document_number: Identificación oficial
+ * - position: Cargo o posición
+ * - professionalCard: Tarjeta profesional
  * 
  * Campos opcionales:
- * - middle_name, second_last_name: Nombres y apellidos adicionales
  * - role: Rol del usuario (por defecto: ESTANDAR)
  * 
  * Validaciones aplicadas en UsersService:
- * - Unicidad de username, email y document_number
+ * - Unicidad de username y email
  * - Formato y longitud de campos
  * - Validación de contraseña segura
  */
 
-import { DocumentType, UserRole } from '../usuario.types';
+import { UserRole } from '../../entities/users/usuario.types';
 
-export interface CreateUserDto {
+export class CreateUserDto {
   username: string;
-  first_name: string;
-  last_name: string;
+  fullName: string;
   email: string;
   password: string;
-  phone_prefix: string;
-  phone: string;
-  document_type: DocumentType;
-  document_number: string;
-  middle_name?: string;
-  second_last_name?: string;
+  position: string;
+  professionalCard: string;
   role?: UserRole;
 }

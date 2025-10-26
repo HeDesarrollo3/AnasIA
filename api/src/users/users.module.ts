@@ -14,14 +14,16 @@
 
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module';
-import { usuarioProviders } from './users.providers';
+import { userProviders } from '../entities/users/users.providers';
 import { UsersService } from './users.service';
+import { UsersController } from './users.controller';
 import { PasswordService } from '../auth/password.service';
 
 @Module({
   imports: [DatabaseModule],
+  controllers: [UsersController],
   providers: [
-    ...usuarioProviders,
+    ...userProviders,
     UsersService,
     PasswordService,
   ],

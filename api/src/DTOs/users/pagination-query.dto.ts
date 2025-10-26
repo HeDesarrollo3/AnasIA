@@ -1,0 +1,37 @@
+/**
+ * DTO para parámetros de paginación
+ * 
+ * Define la estructura de los query parameters para paginación
+ * 
+ * Parámetros:
+ * - page: Número de página (por defecto: 1)
+ * - limit: Cantidad de elementos por página (por defecto: 10)
+ * 
+ * Uso: GET /api/v1/users?page=1&limit=10
+ */
+
+export class PaginationQueryDto {
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * DTO para respuesta paginada
+ * 
+ * Estructura estándar para retornar datos paginados
+ * 
+ * Campos:
+ * - data: Array de elementos de tipo T
+ * - total: Total de elementos en la base de datos
+ * - page: Página actual
+ * - limit: Elementos por página
+ * - totalPages: Total de páginas calculadas
+ */
+
+export interface PaginatedResponseDto<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}

@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { colors } from '../../config/colors';
-import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
 import ResultWithPattern from '../../components/ui/ResultWithPattern';
+import ExamDetailModal from '../../components/common/ExamDetailModal';
 import useNotificaciones from '../../hooks/useNotificaciones';
 
 const DashboardHome = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedExam, setSelectedExam] = useState(null);
   const itemsPerPage = 5;
-  const { mostrarInfo } = useNotificaciones();
+  const { mostrarInfo, mostrarExito } = useNotificaciones();
 
   // Datos de prueba para la tabla
   const testData = [
@@ -24,7 +25,11 @@ const DashboardHome = () => {
       result: 'POSITIVO',
       confidence: 95,
       pattern: 'Nuclear',
-      resultType: 'success'
+      resultType: 'success',
+      images: [
+        { url: 'https://via.placeholder.com/400/10b981/ffffff?text=Nuclear+Pattern+1', name: 'imagen_001.jpg' },
+        { url: 'https://via.placeholder.com/400/10b981/ffffff?text=Nuclear+Pattern+2', name: 'imagen_002.jpg' }
+      ]
     },
     {
       id: 2,
@@ -35,7 +40,10 @@ const DashboardHome = () => {
       result: 'NEGATIVO',
       confidence: 87,
       pattern: 'Negativo',
-      resultType: 'danger'
+      resultType: 'danger',
+      images: [
+        { url: 'https://via.placeholder.com/400/ef4444/ffffff?text=Negativo', name: 'imagen_003.jpg' }
+      ]
     },
     {
       id: 3,
@@ -46,7 +54,12 @@ const DashboardHome = () => {
       result: 'POSITIVO',
       confidence: 78,
       pattern: 'Mitótico',
-      resultType: 'warning'
+      resultType: 'warning',
+      images: [
+        { url: 'https://via.placeholder.com/400/f59e0b/ffffff?text=Mitotico+1', name: 'imagen_004.jpg' },
+        { url: 'https://via.placeholder.com/400/f59e0b/ffffff?text=Mitotico+2', name: 'imagen_005.jpg' },
+        { url: 'https://via.placeholder.com/400/f59e0b/ffffff?text=Mitotico+3', name: 'imagen_006.jpg' }
+      ]
     },
     {
       id: 4,
@@ -57,7 +70,10 @@ const DashboardHome = () => {
       result: 'POSITIVO',
       confidence: 92,
       pattern: 'Citoplasmático',
-      resultType: 'success'
+      resultType: 'success',
+      images: [
+        { url: 'https://via.placeholder.com/400/10b981/ffffff?text=Citoplasmatico', name: 'imagen_007.jpg' }
+      ]
     },
     {
       id: 5,
@@ -68,7 +84,10 @@ const DashboardHome = () => {
       result: 'NEGATIVO',
       confidence: 89,
       pattern: 'Negativo',
-      resultType: 'danger'
+      resultType: 'danger',
+      images: [
+        { url: 'https://via.placeholder.com/400/ef4444/ffffff?text=Negativo', name: 'imagen_008.jpg' }
+      ]
     },
     {
       id: 6,
@@ -79,7 +98,10 @@ const DashboardHome = () => {
       result: 'POSITIVO',
       confidence: 85,
       pattern: 'Nuclear',
-      resultType: 'warning'
+      resultType: 'warning',
+      images: [
+        { url: 'https://via.placeholder.com/400/f59e0b/ffffff?text=Nuclear', name: 'imagen_009.jpg' }
+      ]
     },
     {
       id: 7,
@@ -90,7 +112,8 @@ const DashboardHome = () => {
       result: 'NEGATIVO',
       confidence: 91,
       pattern: 'Negativo',
-      resultType: 'danger'
+      resultType: 'danger',
+      images: []
     }
   ];
 
@@ -108,17 +131,18 @@ const DashboardHome = () => {
   const paginatedData = filteredData.slice(startIndex, startIndex + itemsPerPage);
 
   const handleVerify = (id) => {
-    mostrarInfo('Iniciando proceso de verificación...', {
-      titulo: 'Verificación'
+    mostrarExito('Examen verificado exitosamente', {
+      titulo: 'Verificación Completada'
     });
-    // TODO: Implementar lógica de verificación
+    // TODO: Implementar lógica de verificación (actualizar estado en backend)
   };
 
-  const handleViewDetails = (id) => {
-    mostrarInfo('Cargando detalles del análisis...', {
-      titulo: 'Ver Detalles'
-    });
-    // TODO: Implementar lógica para ver detalles
+  const handleViewDetails = (exam) => {
+    setSelectedExam(exam);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedExam(null);
   };
 
   const handlePageChange = (page) => {
@@ -240,9 +264,9 @@ const DashboardHome = () => {
                     {item.dateTime}
                   </td>
                   <td className="py-3 px-4 text-sm text-center">
-                    <Badge type="info">
+                    <span className="text-sm text-gray-700">
                       {item.testType}
-                    </Badge>
+                    </span>
                   </td>
                   <td className="py-3 px-4 text-sm text-center">
                     <ResultWithPattern 
@@ -255,15 +279,7 @@ const DashboardHome = () => {
                     <Button
                       variant="primary"
                       size="table"
-                      onClick={() => handleVerify(item.id)}
-                      className="mr-2"
-                    >
-                      Verificar
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="table"
-                      onClick={() => handleViewDetails(item.id)}
+                      onClick={() => handleViewDetails(item)}
                     >
                       Ver detalles
                     </Button>
@@ -284,6 +300,13 @@ const DashboardHome = () => {
           />
         </div>
       </div>
+
+      {/* Modal de detalles del examen */}
+      <ExamDetailModal 
+        exam={selectedExam}
+        onClose={handleCloseModal}
+        onVerify={handleVerify}
+      />
     </div>
   );
 };

@@ -33,28 +33,28 @@ const TraceabilityTable = ({ data, onViewDetails }) => {
             className="border-b-2"
             style={{ borderColor: colors.primary.red }}
           >
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
               Nombre usuario
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
               ID usuario
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
               Fecha y hora
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
               Paciente
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
-              Tipo prueba
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
+              Prueba
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
               Resultado
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
-              Validación
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
+              Estado
             </th>
-            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
               Acciones
             </th>
           </tr>
@@ -81,11 +81,9 @@ const TraceabilityTable = ({ data, onViewDetails }) => {
                 <div className="text-xs text-gray-500">{record.patientDocument}</div>
               </td>
               <td className="py-3 px-4 text-sm">
-                <Badge 
-                  type={record.testType === "ANA's" ? 'info' : 'warning'}
-                >
+                <span className="text-sm text-gray-700">
                   {record.testType}
-                </Badge>
+                </span>
               </td>
               <td className="py-3 px-4 text-sm whitespace-nowrap">
                 <ResultWithPattern 

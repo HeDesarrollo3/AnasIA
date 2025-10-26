@@ -11,7 +11,7 @@
  */
 
 import { DataSource } from 'typeorm';
-import { BlacklistedToken } from './entities/blacklisted-token.entity';
+import { BlacklistedToken } from '../entities/auth/blacklisted-token.entity';
 
 export const blacklistedTokenProviders = [
   {

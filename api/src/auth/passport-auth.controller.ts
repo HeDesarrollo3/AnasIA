@@ -34,8 +34,8 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, Request, UseGuards }
 import { AuthService } from './auth.service';
 import { PassportLocalGuard } from './guards/passport-local.guard';
 import { PassportJwtAuthGuard } from './guards/passport-jwt.guard';
-import { LogoutDto } from './dto/logout.dto';
-import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { LogoutDto } from '../DTOs/auth/logout.dto';
+import { RefreshTokenDto } from '../DTOs/auth/refresh-token.dto';
 import { UsersService } from '../users/users.service';
 //import { AuthGuard } from './guards/auth.guard';
 

@@ -1,0 +1,38 @@
+### Listar todos los usuarios del sistema 
+
+GET http://localhost:8001/api/v1/users?page=1&limit=10
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0Mzk3NTcsImV4cCI6MTc2MTQ0MDY1N30.W2GcaL3lIAV1LVyN1A4ZRzU4yANYSTE7gwIvHLQh1bA
+
+
+### Obtener un usuario por id 
+
+GET http://localhost:8001/api/v1/users/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0NDA3MzYsImV4cCI6MTc2MTQ0MTYzNn0.WHdzMl2u0wrDyFCBKlP3U0s8SsSdp1ZtbLdNlNPGpck
+
+
+### Crear un nuevo usuario
+
+POST http://localhost:8001/api/v1/users
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0Mzk3NTcsImV4cCI6MTc2MTQ0MDY1N30.W2GcaL3lIAV1LVyN1A4ZRzU4yANYSTE7gwIvHLQh1bA
+Content-Type: application/json
+
+{
+  "username": "luisagonzalez",
+  "fullName": "Luisa Fernanda Gonzalez",
+  "email": "lgonzalez@unab.edu.co",
+  "password": "Luisa12345678",
+  "position": "Bacteriologa Especialista",
+  "professionalCard": "TP-789012",
+  "role": "ESTANDAR"
+}
+
+
+### Actualizar un usuario dado su id 
+
+PATCH http://localhost:8001/api/v1/users/2
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0NDA3MzYsImV4cCI6MTc2MTQ0MTYzNn0.WHdzMl2u0wrDyFCBKlP3U0s8SsSdp1ZtbLdNlNPGpck
+Content-Type: application/json
+
+{
+  "professionalCard": "TP-789017"
+}

@@ -38,6 +38,7 @@ import { ConfigService } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { TokenBlacklistService } from "../token-blacklist.service";
+import { TokenType } from "../../entities/auth/blacklisted-token.types";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -53,18 +54,25 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         });
     }
 
-    async validate(req: any, payload: { sub: string; username: string }) {
+    async validate(req: any, payload: { sub: number; username: string; role?: string; type?: string }) {
         // Extraer el token del header
         const token = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
         
         if (token) {
+            // Determinar el tipo de token (access o refresh)
+            const tokenType = payload.type === 'refresh' ? TokenType.REFRESH : TokenType.ACCESS;
+            
             // Verificar si el token está en la blacklist
-            const isBlacklisted = await this.tokenBlacklistService.isTokenBlacklisted(token);
+            const isBlacklisted = await this.tokenBlacklistService.isTokenBlacklisted(payload.sub, tokenType);
             if (isBlacklisted) {
                 throw new UnauthorizedException('Token ha sido revocado');
             }
         }
 
-        return { userId: payload.sub, username: payload.username };
+        return { 
+            userId: payload.sub, 
+            username: payload.username,
+            role: payload.role,
+        };
     }
 }

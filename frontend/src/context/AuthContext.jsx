@@ -56,10 +56,7 @@ export const AuthProvider = ({ children }) => {
         `¡Bienvenido ${(() => {
           // Construir nombre completo para la notificación de bienvenida
           const nombres = [
-            userData.first_name,
-            userData.middle_name,
-            userData.last_name,
-            userData.second_last_name
+            userData.fullName
           ].filter(Boolean);
           
           return nombres.length > 0 ? nombres.join(' ') : userData.username;

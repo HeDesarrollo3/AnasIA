@@ -34,7 +34,8 @@
 
 import { Injectable, Inject } from '@nestjs/common';
 import { Repository, LessThan } from 'typeorm';
-import { BlacklistedToken } from './entities/blacklisted-token.entity';
+import { BlacklistedToken } from '../entities/auth/blacklisted-token.entity';
+import { TokenType } from '../entities/auth/blacklisted-token.types';
 import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
@@ -49,60 +50,28 @@ export class TokenBlacklistService {
    * Agrega un token a la blacklist
    */
   async blacklistToken(
-    token: string,
-    tokenType: 'access' | 'refresh',
+    tokenType: TokenType,
     userId: number,
-    reason?: string,
-  ): Promise<{ isAlreadyBlacklisted: boolean }> {
-    // Primero verificar si el token ya está en la blacklist usando count (más eficiente)
-    const existingCount = await this.blacklistedTokenRepository.count({
-      where: { token }
+    expiresAt: Date,
+  ): Promise<void> {
+    const blacklistedToken = this.blacklistedTokenRepository.create({
+      tokenType,
+      userId,
+      expiresAt,
     });
 
-    if (existingCount > 0) {
-      // El token ya está en la blacklist, no es necesario agregarlo de nuevo
-      return { isAlreadyBlacklisted: true };
-    }
-
-    try {
-      // Decodificar el token para obtener la fecha de expiración
-      const decoded = this.jwtService.decode(token) as any;
-      const expiresAt = new Date(decoded.exp * 1000);
-
-      const blacklistedToken = this.blacklistedTokenRepository.create({
-        token,
-        token_type: tokenType,
-        user_id: userId,
-        expires_at: expiresAt,
-        reason,
-      });
-
-      await this.blacklistedTokenRepository.save(blacklistedToken);
-      return { isAlreadyBlacklisted: false };
-    } catch (error) {
-      // Si hay error al decodificar, aún agregamos el token con una fecha futura
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 7); // 7 días por defecto
-
-      const blacklistedToken = this.blacklistedTokenRepository.create({
-        token,
-        token_type: tokenType,
-        user_id: userId,
-        expires_at: expiresAt,
-        reason,
-      });
-
-      await this.blacklistedTokenRepository.save(blacklistedToken);
-      return { isAlreadyBlacklisted: false };
-    }
+    await this.blacklistedTokenRepository.save(blacklistedToken);
   }
 
   /**
-   * Verifica si un token está en la blacklist
+   * Verifica si un token está en la blacklist por usuario y tipo
    */
-  async isTokenBlacklisted(token: string): Promise<boolean> {
+  async isTokenBlacklisted(userId: number, tokenType: TokenType): Promise<boolean> {
     const count = await this.blacklistedTokenRepository.count({
-      where: { token }
+      where: { 
+        userId,
+        tokenType 
+      }
     });
 
     return count > 0;
@@ -113,7 +82,7 @@ export class TokenBlacklistService {
    */
   async cleanupExpiredTokens(): Promise<void> {
     await this.blacklistedTokenRepository.delete({
-      expires_at: LessThan(new Date()),
+      expiresAt: LessThan(new Date()),
     });
   }
 }

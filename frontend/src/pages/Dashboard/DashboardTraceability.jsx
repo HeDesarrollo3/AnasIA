@@ -5,7 +5,7 @@ import useNotificaciones from '../../hooks/useNotificaciones';
 import TraceabilityFilters from '../../components/traceability/TraceabilityFilters';
 import TraceabilityTable from '../../components/traceability/TraceabilityTable';
 import RecordDetailModal from '../../components/traceability/RecordDetailModal';
-import PatternStatisticsChart from '../../components/traceability/PatternStatisticsChart';
+import AnalyticsDashboard from '../../components/traceability/AnalyticsDashboard';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
 import { exportToExcel } from '../../services/utils/traceabilityUtils';
@@ -133,9 +133,9 @@ const DashboardTraceability = () => {
         )}
       </div>
 
-      {/* Gráfico de estadísticas de patrones */}
+      {/* Dashboard de Análisis */}
       <div className="mt-6">
-        <PatternStatisticsChart data={allData} />
+        <AnalyticsDashboard data={allData} />
       </div>
 
       {/* Modal de detalles */}
