@@ -1,0 +1,190 @@
+### Variables
+@baseUrl = http://localhost:8001
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE1MDc0NjksImV4cCI6MTc2MTUwODM2OX0.6FWBqcfluCSRbvXsoXVJMNNWumXSL_hX0yQ2wI1diUo
+
+### 1. GET - Listar pacientes (paginado)
+GET {{baseUrl}}/api/v1/patients?page=1&limit=10
+Authorization: Bearer {{token}}
+
+### 2. GET - Obtener paciente por ID
+GET {{baseUrl}}/api/v1/patients/1
+Authorization: Bearer {{token}}
+
+### 3. POST - Crear nuevo paciente
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Juan Pérez García",
+  "documentType": "CC",
+  "documentNumber": "1234567890",
+  "gender": "M",
+  "birthDate": "1990-05-15",
+  "phonePrefix": "+57",
+  "phoneNumber": "3001234567",
+  "email": "juan.perez@gmail.com"
+}
+
+### 4. POST - Crear paciente sin email (opcional)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "María José Torres",
+  "documentType": "TI",
+  "documentNumber": "9876543210",
+  "gender": "F",
+  "birthDate": "2005-08-22",
+  "phonePrefix": "+57",
+  "phoneNumber": "3109876543"
+}
+
+### 5. PATCH - Actualizar paciente (parcial)
+PATCH {{baseUrl}}/api/v1/patients/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "phoneNumber": "3001111111",
+  "email": "nuevo.email@email.com"
+}
+
+### 6. PATCH - Actualizar solo un campo
+PATCH {{baseUrl}}/api/v1/patients/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Juan Pérez García Actualizado"
+}
+
+### 7. DELETE - Eliminar paciente
+DELETE {{baseUrl}}/api/v1/patients/1
+Authorization: Bearer {{token}}
+
+### 8. POST - Intentar crear paciente duplicado (debe fallar con 409)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Duplicado",
+  "documentType": "CC",
+  "documentNumber": "1234567890",
+  "gender": "M",
+  "birthDate": "1985-03-10",
+  "phonePrefix": "+57",
+  "phoneNumber": "3002222222"
+}
+
+### 9. GET - Obtener paciente inexistente (debe fallar con 404)
+GET {{baseUrl}}/api/v1/patients/9999
+Authorization: Bearer {{token}}
+
+### ============================================
+### PRUEBAS DE VALIDACIÓN (Debe retornar 400)
+### ============================================
+
+### 10. POST - Sin campos obligatorios (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Solo nombre"
+}
+
+### 11. POST - Tipo de documento inválido (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Test",
+  "documentType": "XX",
+  "documentNumber": "123456",
+  "gender": "M",
+  "birthDate": "1990-01-01",
+  "phonePrefix": "+57",
+  "phoneNumber": "3001234567"
+}
+
+### 12. POST - Email inválido (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Test",
+  "documentType": "CC",
+  "documentNumber": "123456",
+  "gender": "M",
+  "birthDate": "1990-01-01",
+  "phonePrefix": "+57",
+  "phoneNumber": "3001234567",
+  "email": "email-invalido"
+}
+
+### 13. POST - Fecha inválida (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Test",
+  "documentType": "CC",
+  "documentNumber": "123456",
+  "gender": "M",
+  "birthDate": "fecha-invalida",
+  "phonePrefix": "+57",
+  "phoneNumber": "3001234567"
+}
+
+### 14. POST - Prefijo telefónico sin + (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Test",
+  "documentType": "CC",
+  "documentNumber": "123456",
+  "gender": "M",
+  "birthDate": "1990-01-01",
+  "phonePrefix": "57",
+  "phoneNumber": "3001234567"
+}
+
+### 15. POST - Teléfono con letras (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Test",
+  "documentType": "CC",
+  "documentNumber": "123456",
+  "gender": "M",
+  "birthDate": "1990-01-01",
+  "phonePrefix": "+57",
+  "phoneNumber": "300ABC1234"
+}
+
+### 16. POST - Campos extra no permitidos (debe fallar con 400)
+POST {{baseUrl}}/api/v1/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Paciente Test",
+  "documentType": "CC",
+  "documentNumber": "123456",
+  "gender": "M",
+  "birthDate": "1990-01-01",
+  "phonePrefix": "+57",
+  "phoneNumber": "3001234567",
+  "campoNoPermitido": "valor extra"
+}
+
