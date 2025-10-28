@@ -44,7 +44,7 @@ CREATE TABLE Results (
     prediction VARCHAR(100) NOT NULL,
     confidencePercentage DECIMAL(5,2) NOT NULL CHECK (confidencePercentage >= 0 AND confidencePercentage <= 100),
     observations TEXT,
-    status ENUM('PENDING', 'COMPLETED', 'CORRECTED', 'REVIEWED') NOT NULL DEFAULT 'PENDING',
+    status ENUM('PENDING', 'CORRECTED', 'VERIFIED') NOT NULL DEFAULT 'PENDING',
     patientId INT NOT NULL,
     userId INT NOT NULL,
     FOREIGN KEY (patientId) REFERENCES Patients(patientId) ON DELETE CASCADE,
@@ -59,13 +59,16 @@ CREATE TABLE Images (
     FOREIGN KEY (resultId) REFERENCES Results(resultId) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE CorrectionResults (
-    correctionResultId INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE CorrectedResults (
+    correctedResultId INT AUTO_INCREMENT PRIMARY KEY,
     correctedPrediction VARCHAR(100) NOT NULL,
     observations TEXT,
-    correctionDate TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    resultId INT NOT NULL UNIQUE,
-    FOREIGN KEY (resultId) REFERENCES Results(resultId) ON DELETE CASCADE
+    correctedDate TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resultId INT NOT NULL,
+    correctedBy INT NOT NULL,
+    FOREIGN KEY (resultId) REFERENCES Results(resultId) ON DELETE CASCADE,
+    FOREIGN KEY (correctedBy) REFERENCES Users(userId) ON DELETE RESTRICT,
+    INDEX idx_result_date (resultId, correctedDate DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE Traceabilities (

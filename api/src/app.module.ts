@@ -18,6 +18,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
 import { PatientsModule } from './patients/patients.module';
+import { ResultsModule } from './results/results.module';
 
 @Module({
   imports: [
@@ -27,7 +28,7 @@ import { PatientsModule } from './patients/patients.module';
     }),
     UsersModule, 
     AuthModule, 
-    DatabaseModule, PatientsModule
+    DatabaseModule, PatientsModule, ResultsModule
   ],
   controllers: [],
   providers: [],

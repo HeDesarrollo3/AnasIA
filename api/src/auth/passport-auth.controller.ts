@@ -6,27 +6,29 @@
  * 
  * Endpoints disponibles:
  * 
- * POST /login
+ * POST /api/v1/auth/login
  * - Autenticación con username/password
  * - Protegido por PassportLocalGuard
+ * - Body: { username: string, password: string }
  * - Retorna: { access: string, refresh: string }
  * 
- * POST /refresh-access
+ * POST /api/v1/auth/refresh-access
  * - Renovación de token de acceso usando refresh token
  * - Body: { refresh: string }
  * - Retorna: { access: string }
  * 
- * POST /logout
+ * POST /api/v1/auth/logout
  * - Cierre de sesión seguro con invalidación de refresh token
  * - Protegido por PassportJwtAuthGuard
  * - Body: { refresh: string }
  * - Retorna: { exito: true, mensaje: string }
  * 
- * GET /perfil
+ * GET /api/v1/auth/perfil
  * - Obtiene perfil del usuario autenticado
  * - Protegido por PassportJwtAuthGuard
  * - Retorna: { exito: true, usuario: PerfilUsuario }
  * 
+ * Rutas centralizadas en auth.routes.ts
  * Formato de respuesta compatible con Django REST Framework
  */
 
@@ -37,31 +39,43 @@ import { PassportJwtAuthGuard } from './guards/passport-jwt.guard';
 import { LogoutDto } from '../DTOs/auth/logout.dto';
 import { RefreshTokenDto } from '../DTOs/auth/refresh-token.dto';
 import { UsersService } from '../users/users.service';
-//import { AuthGuard } from './guards/auth.guard';
+import { AUTH_ROUTES } from './auth.routes';
 
-@Controller('api/v1/auth')
+@Controller(AUTH_ROUTES.BASE)
 export class PassportAuthController {
     constructor(
         private authService: AuthService,
         private usersService: UsersService
     ) {}
 
+    /**
+     * POST /api/v1/auth/login
+     * Autenticación con username/password
+     */
     @HttpCode(HttpStatus.OK)
-    @Post('login')
+    @Post(AUTH_ROUTES.LOGIN)
     @UseGuards(PassportLocalGuard)
     login (@Request() request) {
         return this.authService.signIn(request.user);
     }
 
+    /**
+     * POST /api/v1/auth/refresh-access
+     * Renovación de token de acceso
+     */
     @HttpCode(HttpStatus.OK)
-    @Post('refresh-access')
+    @Post(AUTH_ROUTES.REFRESH_TOKEN)
     async refreshToken(@Body() body: RefreshTokenDto) {
         const result = await this.authService.refreshAccessToken(body.refresh);
         return result;
     }
 
+    /**
+     * POST /api/v1/auth/logout
+     * Cierre de sesión con invalidación de refresh token
+     */
     @HttpCode(HttpStatus.OK)
-    @Post('logout')
+    @Post(AUTH_ROUTES.LOGOUT)
     @UseGuards(PassportJwtAuthGuard)
     async logout(@Body() body: LogoutDto, @Request() request) {
         const result = await this.authService.logout(body.refresh, request.user.userId);
@@ -71,9 +85,11 @@ export class PassportAuthController {
         };
     }
 
-    //esta ruta está protegida por el guard AuthGuard
-    //@UseGuards(AuthGuard)
-    @Get('perfil')
+    /**
+     * GET /api/v1/auth/perfil
+     * Obtiene perfil del usuario autenticado
+     */
+    @Get(AUTH_ROUTES.PROFILE)
     @UseGuards(PassportJwtAuthGuard)
     async getUserProfile(@Request() request) {
         try {

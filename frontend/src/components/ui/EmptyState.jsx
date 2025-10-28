@@ -7,7 +7,8 @@ import React from 'react';
 const EmptyState = ({ 
   icon, 
   title, 
-  description, 
+  description,
+  message, // Mensaje simple alternativo a title/description
   className = '' 
 }) => {
   // Icono por defecto para documentos/reportes vacíos
@@ -28,6 +29,9 @@ const EmptyState = ({
       {icon || defaultIcon}
       {title && <h4 className="text-lg font-medium text-gray-700 mb-2">{title}</h4>}
       {description && <p className="text-sm text-gray-500">{description}</p>}
+      {message && !title && !description && (
+        <p className="text-sm text-gray-500">{message}</p>
+      )}
     </div>
   );
 };

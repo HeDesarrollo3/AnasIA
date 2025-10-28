@@ -1,38 +1,198 @@
-### Listar todos los usuarios del sistema 
+### Variables
+@baseUrl = http://localhost:8001
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE1MjE5MzcsImV4cCI6MTc2MTUyMjgzN30.8RLQZtu4_FYj-cC_9slL13tGe2v5QhoKv4uhQHvNM2g
 
-GET http://localhost:8001/api/v1/users?page=1&limit=10
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0Mzk3NTcsImV4cCI6MTc2MTQ0MDY1N30.W2GcaL3lIAV1LVyN1A4ZRzU4yANYSTE7gwIvHLQh1bA
+### 1. GET - Listar usuarios (paginado)
+GET {{baseUrl}}/api/v1/users?page=1&limit=10
+Authorization: Bearer {{token}}
 
+### 2. GET - Obtener usuario por ID
+GET {{baseUrl}}/api/v1/users/1
+Authorization: Bearer {{token}}
 
-### Obtener un usuario por id 
-
-GET http://localhost:8001/api/v1/users/1
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0NDA3MzYsImV4cCI6MTc2MTQ0MTYzNn0.WHdzMl2u0wrDyFCBKlP3U0s8SsSdp1ZtbLdNlNPGpck
-
-
-### Crear un nuevo usuario
-
-POST http://localhost:8001/api/v1/users
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0Mzk3NTcsImV4cCI6MTc2MTQ0MDY1N30.W2GcaL3lIAV1LVyN1A4ZRzU4yANYSTE7gwIvHLQh1bA
+### 3. POST - Crear nuevo usuario
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "username": "luisagonzalez",
-  "fullName": "Luisa Fernanda Gonzalez",
+  "fullName": "Luisa Fernanda González",
   "email": "lgonzalez@unab.edu.co",
   "password": "Luisa12345678",
-  "position": "Bacteriologa Especialista",
+  "position": "Bacterióloga Especialista",
   "professionalCard": "TP-789012",
   "role": "ESTANDAR"
 }
 
-
-### Actualizar un usuario dado su id 
-
-PATCH http://localhost:8001/api/v1/users/2
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE0NDA3MzYsImV4cCI6MTc2MTQ0MTYzNn0.WHdzMl2u0wrDyFCBKlP3U0s8SsSdp1ZtbLdNlNPGpck
+### 4. POST - Crear usuario sin rol (rol por defecto: ESTANDAR)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "professionalCard": "TP-789017"
+  "username": "carlosperez",
+  "fullName": "Carlos Alberto Pérez",
+  "email": "cperez@unab.edu.co",
+  "password": "Carlos12345678",
+  "position": "Auxiliar de Laboratorio",
+  "professionalCard": "TP-456789"
+}
+
+### 5. PATCH - Actualizar usuario (parcial)
+PATCH {{baseUrl}}/api/v1/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "professionalCard": "TP-789017",
+  "position": "Bacterióloga Jefe"
+}
+
+### 6. PATCH - Actualizar solo un campo
+PATCH {{baseUrl}}/api/v1/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Luisa Fernanda González Rodríguez"
+}
+
+### 7. DELETE - Desactivar usuario (soft delete)
+DELETE {{baseUrl}}/api/v1/users/2
+Authorization: Bearer {{token}}
+
+### 8. POST - Intentar crear usuario duplicado por username (debe fallar con 409)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "luisagonzalez",
+  "fullName": "Otro Usuario",
+  "email": "otro@email.com",
+  "password": "Password123",
+  "position": "Cargo",
+  "professionalCard": "TP-000000"
+}
+
+### 9. POST - Intentar crear usuario duplicado por email (debe fallar con 409)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "otrousuario",
+  "fullName": "Otro Usuario",
+  "email": "lgonzalez@unab.edu.co",
+  "password": "Password123",
+  "position": "Cargo",
+  "professionalCard": "TP-000000"
+}
+
+### 10. GET - Obtener usuario inexistente (debe fallar con 404)
+GET {{baseUrl}}/api/v1/users/9999
+Authorization: Bearer {{token}}
+
+### ============================================
+### PRUEBAS DE VALIDACIÓN (Debe retornar 400)
+### ============================================
+
+### 11. POST - Sin campos obligatorios (debe fallar con 400)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "solo_username"
+}
+
+### 12. POST - Username con caracteres inválidos (debe fallar con 400)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "usuario@invalido",
+  "fullName": "Usuario Test",
+  "email": "test@email.com",
+  "password": "Password123",
+  "position": "Cargo",
+  "professionalCard": "TP-123456"
+}
+
+### 13. POST - Email inválido (debe fallar con 400)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "usuarionuevo",
+  "fullName": "Usuario Test",
+  "email": "email-invalido",
+  "password": "Password123",
+  "position": "Cargo",
+  "professionalCard": "TP-123456"
+}
+
+### 14. POST - Password muy corta (debe fallar con 400)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "usuarionuevo",
+  "fullName": "Usuario Test",
+  "email": "test@email.com",
+  "password": "Pass1",
+  "position": "Cargo",
+  "professionalCard": "TP-123456"
+}
+
+### 15. POST - Rol inválido (debe fallar con 400)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "usuarionuevo",
+  "fullName": "Usuario Test",
+  "email": "test@email.com",
+  "password": "Password123",
+  "position": "Cargo",
+  "professionalCard": "TP-123456",
+  "role": "SUPER_ADMIN"
+}
+
+### 16. POST - Campos extra no permitidos (debe fallar con 400)
+POST {{baseUrl}}/api/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "usuarionuevo",
+  "fullName": "Usuario Test",
+  "email": "test@email.com",
+  "password": "Password123",
+  "position": "Cargo",
+  "professionalCard": "TP-123456",
+  "campoNoPermitido": "valor extra"
+}
+
+### 17. PATCH - Email inválido al actualizar (debe fallar con 400)
+PATCH {{baseUrl}}/api/v1/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "email-sin-formato-valido"
+}
+
+### 18. PATCH - Rol inválido al actualizar (debe fallar con 400)
+PATCH {{baseUrl}}/api/v1/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "INVALID_ROLE"
 }

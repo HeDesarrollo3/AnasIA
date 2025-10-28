@@ -13,6 +13,10 @@
  * 4. Frontend actualiza su access token sin requerir login
  */
 
+import { IsString, IsNotEmpty } from 'class-validator';
+
 export class RefreshTokenDto {
+    @IsString({ message: 'El token de refresh debe ser un texto' })
+    @IsNotEmpty({ message: 'El token de refresh es obligatorio' })
     refresh: string;
 }

@@ -10,8 +10,20 @@
  * Uso: GET /api/v1/users?page=1&limit=10
  */
 
+import { IsOptional, IsInt, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+
 export class PaginationQueryDto {
+  @Type(() => Number)
+  @IsInt({ message: 'La página debe ser un número entero' })
+  @Min(1, { message: 'La página debe ser mayor o igual a 1' })
+  @IsOptional()
   page?: number;
+
+  @Type(() => Number)
+  @IsInt({ message: 'El límite debe ser un número entero' })
+  @Min(1, { message: 'El límite debe ser mayor o igual a 1' })
+  @IsOptional()
   limit?: number;
 }
 

@@ -9,7 +9,7 @@
  * - prediction: Predicción realizada
  * - confidencePercentage: Porcentaje de confianza (0-100)
  * - observations: Observaciones adicionales
- * - status: Estado del resultado (PENDING, COMPLETED, CORRECTED, REVIEWED)
+ * - status: Estado del resultado (PENDING, CORRECTED, VERIFIED)
  * - patientId: ID del paciente
  * - userId: ID del usuario que registró el resultado
  * 
@@ -32,13 +32,14 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { ResultStatus } from './result.types';
+import { DateTransformer } from '../../common/transformers/date.transformer';
 
 @Entity('Results')
 export class Result {
   @PrimaryGeneratedColumn()
   resultId: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ transformer: DateTransformer })
   dateAndHour: Date;
 
   @Column({ length: 100 })
@@ -75,8 +76,8 @@ export class Result {
   @OneToMany('Image', 'result')
   images: any[];
 
-  @OneToOne('CorrectedResult', 'result')
-  correction: any;
+  @OneToMany('CorrectedResult', 'result')
+  corrections: any[];
 
   @OneToMany('Traceability', 'result')
   traceabilities: any[];

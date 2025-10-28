@@ -1,17 +1,19 @@
 /**
- * Entidad correctedResult para TypeORM
+ * Entidad CorrectedResult para TypeORM
  * 
- * Representa la tabla 'correctedResults' en la base de datos
+ * Representa la tabla 'CorrectedResults' en la base de datos
  * 
  * Campos principales:
  * - correctedResultId: Clave primaria autoincremental
  * - correctedPrediction: Predicción corregida
  * - observations: Observaciones de la corrección
  * - correctedDate: Fecha y hora de la corrección
- * - resultId: ID del resultado corregido (único)
+ * - resultId: ID del resultado corregido (permite múltiples correcciones)
+ * - correctedBy: ID del usuario que realizó la corrección
  * 
  * Relaciones:
- * - result: Resultado que fue corregido (relación uno a uno)
+ * - result: Resultado que fue corregido
+ * - user: Usuario que realizó la corrección
  */
 
 import {
@@ -19,29 +21,37 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  OneToOne,
+  ManyToOne,
   JoinColumn,
 } from 'typeorm';
+import { DateTransformer } from '../../common/transformers/date.transformer';
 
 @Entity('CorrectedResults')
 export class CorrectedResult {
   @PrimaryGeneratedColumn()
   correctedResultId: number;
 
-  @Column({ length: 10 })
+  @Column({ length: 100 })
   correctedPrediction: string;
 
   @Column({ type: 'text', nullable: true })
   observations?: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ transformer: DateTransformer })
   correctedDate: Date;
 
-  @Column({ unique: true })
+  @Column()
   resultId: number;
 
+  @Column()
+  correctedBy: number;
+
   // Relaciones
-  @OneToOne('Result', 'corrected', { onDelete: 'CASCADE' })
+  @ManyToOne('Result', 'corrections', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'resultId' })
   result: any;
+
+  @ManyToOne('User', { onDelete: 'NO ACTION' })
+  @JoinColumn({ name: 'correctedBy' })
+  user: any;
 }

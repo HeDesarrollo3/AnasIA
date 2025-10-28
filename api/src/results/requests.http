@@ -1,0 +1,189 @@
+### Variables
+@baseUrl = http://localhost:8001
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE2MjU4ODEsImV4cCI6MTc2MTYyNjc4MX0.TuHePMaS7LqIqyDoCwMSDyNwj1PUI-ZXO1xPA5rlHCc
+### 1. GET - Listar resultados (paginado)
+GET {{baseUrl}}/api/v1/results?page=1&limit=10
+Authorization: Bearer {{token}}
+
+### 2. GET - Listar resultados filtrados por estado PENDING
+GET {{baseUrl}}/api/v1/results?page=1&limit=10&status=PENDING
+Authorization: Bearer {{token}}
+
+### 3. GET - Listar resultados filtrados por estado VERIFIED
+GET {{baseUrl}}/api/v1/results?page=1&limit=10&status=VERIFIED
+Authorization: Bearer {{token}}
+
+### 4. GET - Obtener resultado por ID
+GET {{baseUrl}}/api/v1/results/3
+Authorization: Bearer {{token}}
+
+### 5. POST - Crear nuevo resultado
+POST {{baseUrl}}/api/v1/results
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "prediction": "Citoplasmatico",
+  "confidencePercentage": 95.5,
+  "status": "PENDING",
+  "patientId": 1,
+  "userId": 1,
+  "observations": "Resultados dentro de los parámetros normales"
+}
+
+
+### 5. POST - Crear nuevo resultado (otro ejemplo)
+POST {{baseUrl}}/api/v1/results
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "prediction": "Nuclear",
+  "confidencePercentage": 75.5,
+  "status": "VERIFIED",
+  "patientId": 2,
+  "userId": 1
+}
+
+### 5. POST - Crear nuevo resultado (otro ejemplo)
+POST {{baseUrl}}/api/v1/results
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "prediction": "Mitotico",
+  "confidencePercentage": 100,
+  "status": "VERIFIED",
+  "patientId": 1,
+  "userId": 1
+}
+
+### 6. PATCH - Actualizar estado del resultado
+PATCH {{baseUrl}}/api/v1/results/3
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "PENDING"
+}
+
+
+### 7. GET - Obtener resultado inexistente
+GET {{baseUrl}}/api/v1/results/9999
+Authorization: Bearer {{token}}
+
+
+### 8. POST - Sin campos obligatorios 
+POST {{baseUrl}}/api/v1/results
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "prediction": "Nuclear"
+}
+
+### 9. POST - Porcentaje de confianza mayor a 100 
+POST {{baseUrl}}/api/v1/results
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "prediction": "Mitotico",
+  "confidencePercentage": 150,
+  "status": "PENDING",
+  "patientId": 1,
+  "userId": 1
+}
+
+### 10. POST - Paciente inexistente (debe fallar con 400)
+POST {{baseUrl}}/api/v1/results
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "prediction": "Test",
+  "confidencePercentage": 90,
+  "status": "PENDING",
+  "patientId": 99999,
+  "userId": 1
+}
+
+### ============================================
+### ENDPOINTS DE CORRECCIONES
+### ============================================
+
+### 11. POST - Crear corrección para un resultado
+POST {{baseUrl}}/api/v1/results/1/corrections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "correctedPrediction": "Mitotico",
+  "observations": "Corregido por segunda vez"
+}
+
+### 12. POST - Crear corrección sin observaciones
+POST {{baseUrl}}/api/v1/results/2/corrections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "correctedPrediction": "Citoplasmatico"
+}
+
+### 13. GET - Obtener todas las correcciones de un resultado
+GET {{baseUrl}}/api/v1/results/1/corrections
+Authorization: Bearer {{token}}
+
+### 14. GET - Obtener la última corrección de un resultado
+GET {{baseUrl}}/api/v1/results/1/corrections/latest
+Authorization: Bearer {{token}}
+
+### 15. POST - Re-corregir un resultado (crear segunda corrección)
+POST {{baseUrl}}/api/v1/results/1/corrections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "correctedPrediction": "Mitotico",
+  "observations": "Segunda revisión: cambio de Nuclear a Mitotico tras análisis más profundo"
+}
+
+### ============================================
+### PRUEBAS DE VALIDACIÓN - CORRECCIONES
+### ============================================
+
+### 16. POST - Corrección sin predicción (debe fallar con 400)
+POST {{baseUrl}}/api/v1/results/1/corrections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "observations": "Solo observaciones"
+}
+
+### ============================================
+### PRUEBAS DE CONTROL DE ACCESO - CORRECCIONES
+### ============================================
+
+### 17. POST - Usuario ESTANDAR intenta corregir resultado VERIFIED (debe fallar con 403)
+### Usar token de usuario ESTANDAR
+POST {{baseUrl}}/api/v1/results/2/corrections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "correctedPrediction": "Cambio no permitido"
+}
+
+### 18. POST - Usuario ESTANDAR intenta corregir resultado de otro usuario (debe fallar con 403)
+### Usar token de usuario ESTANDAR con userId diferente al del resultado
+POST {{baseUrl}}/api/v1/results/1/corrections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "correctedPrediction": "No debería poder"
+}
+
+

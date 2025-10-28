@@ -12,6 +12,10 @@
  * - Previene uso futuro del token revocado
  */
 
+import { IsString, IsNotEmpty } from 'class-validator';
+
 export class LogoutDto {
+    @IsString({ message: 'El token de refresh debe ser un texto' })
+    @IsNotEmpty({ message: 'El token de refresh es obligatorio' })
     refresh: string;
 }

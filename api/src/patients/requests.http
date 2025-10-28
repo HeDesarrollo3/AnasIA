@@ -1,6 +1,6 @@
 ### Variables
 @baseUrl = http://localhost:8001
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE1MDc0NjksImV4cCI6MTc2MTUwODM2OX0.6FWBqcfluCSRbvXsoXVJMNNWumXSL_hX0yQ2wI1diUo
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE2MTU0ODksImV4cCI6MTc2MTYxNjM4OX0.8kAiK1S-98RX7EAGvtyyJjB_haaJl4e3hasOBXHRZ0I
 
 ### 1. GET - Listar pacientes (paginado)
 GET {{baseUrl}}/api/v1/patients?page=1&limit=10

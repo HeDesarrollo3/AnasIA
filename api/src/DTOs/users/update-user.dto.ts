@@ -31,31 +31,31 @@ import { IsString, IsEmail, IsEnum, IsBoolean, IsOptional, Length } from 'class-
 import { UserRole } from '../../entities/users/usuario.types';
 
 export class UpdateUserDto {
-  @IsOptional()
-  @IsString({ message: 'El nombre completo debe ser un texto' })
   @Length(1, 100, { message: 'El nombre completo debe tener entre 1 y 100 caracteres' })
+  @IsString({ message: 'El nombre completo debe ser un texto' })
+  @IsOptional()
   fullName?: string;
 
-  @IsOptional()
-  @IsEmail({}, { message: 'El email debe tener un formato válido' })
   @Length(1, 100, { message: 'El email debe tener máximo 100 caracteres' })
+  @IsEmail({}, { message: 'El email debe tener un formato válido' })
+  @IsOptional()
   email?: string;
 
-  @IsOptional()
-  @IsString({ message: 'El cargo debe ser un texto' })
   @Length(1, 100, { message: 'El cargo debe tener entre 1 y 100 caracteres' })
+  @IsString({ message: 'El cargo debe ser un texto' })
+  @IsOptional()
   position?: string;
 
-  @IsOptional()
-  @IsString({ message: 'La tarjeta profesional debe ser un texto' })
   @Length(1, 50, { message: 'La tarjeta profesional debe tener entre 1 y 50 caracteres' })
+  @IsString({ message: 'La tarjeta profesional debe ser un texto' })
+  @IsOptional()
   professionalCard?: string;
 
-  @IsOptional()
   @IsEnum(UserRole, { message: 'Rol inválido. Debe ser: ADMIN o ESTANDAR' })
+  @IsOptional()
   role?: UserRole;
 
-  @IsOptional()
   @IsBoolean({ message: 'El estado activo debe ser un valor booleano (true/false)' })
+  @IsOptional()
   isActive?: boolean;
 }
