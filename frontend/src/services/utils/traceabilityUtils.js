@@ -185,3 +185,96 @@ export const countByValidationStatus = (data) => {
     pending: data.filter(r => !r.validated).length
   };
 };
+
+/**
+ * Transforma los datos de la API de trazabilidad (lista) al formato del frontend
+ * 
+ * @param {Array} backendData - Array de TraceabilityListDto del backend
+ * @returns {Array} Array transformado para el frontend
+ */
+export const transformTraceabilityListFromBackend = (backendData) => {
+  if (!backendData || !Array.isArray(backendData)) {
+    return [];
+  }
+
+  return backendData.map(item => ({
+    id: item.traceabilityId,
+    userName: item.userFullName,
+    userRole: item.userPosition,
+    dateTime: item.dateAndHour,
+    activityType: item.activityTypeLabel
+  }));
+};
+
+/**
+ * Transforma el detalle de trazabilidad de la API al formato del frontend
+ * 
+ * @param {Object} backendDetail - TraceabilityDetailDto del backend
+ * @returns {Object} Objeto transformado para el frontend
+ */
+export const transformTraceabilityDetailFromBackend = (backendDetail) => {
+  if (!backendDetail) {
+    return null;
+  }
+
+  const {
+    traceabilityId,
+    generalInfo,
+    userInfo,
+    entityType,
+    entityTypeLabel,
+    patientInfo,
+    affectedUserInfo,
+    resultInfo,
+    fieldChanges
+  } = backendDetail;
+
+  // Estructura base
+  const transformed = {
+    id: traceabilityId,
+    
+    // Información general
+    dateTime: generalInfo?.dateAndHour,
+    activityType: generalInfo?.activityTypeLabel,
+    
+    // Usuario que realizó la actividad
+    userName: userInfo?.fullName,
+    userRole: userInfo?.position,
+    userId: userInfo?.userId,
+    
+    // Tipo de entidad
+    entityType,
+    entityTypeLabel,
+    
+    // Información de la entidad afectada (dinámico)
+    patientName: patientInfo?.fullName,
+    patientDocumentType: patientInfo?.documentType,
+    patientDocument: patientInfo?.documentNumber,
+    
+    affectedUserName: affectedUserInfo?.fullName,
+    affectedUserUsername: affectedUserInfo?.username,
+    affectedUserRole: affectedUserInfo?.position,
+    affectedUserEmail: affectedUserInfo?.email,
+    
+    resultPrediction: resultInfo?.prediction,
+    resultConfidence: resultInfo?.confidencePercentage,
+    resultStatus: resultInfo?.status,
+    resultDateTime: resultInfo?.dateAndHour,
+    resultObservations: resultInfo?.observations,
+    
+    // Campos modificados (array de cambios)
+    fieldChanges: fieldChanges || []
+  };
+
+  // Agregar propiedades dinámicas para cada campo modificado
+  // Esto facilita el acceso en los componentes visuales
+  if (fieldChanges && Array.isArray(fieldChanges)) {
+    fieldChanges.forEach(change => {
+      const fieldKey = change.fieldName;
+      transformed[`previous${fieldKey.charAt(0).toUpperCase() + fieldKey.slice(1)}`] = change.previousValue;
+      transformed[`current${fieldKey.charAt(0).toUpperCase() + fieldKey.slice(1)}`] = change.newValue;
+    });
+  }
+
+  return transformed;
+};

@@ -2,6 +2,22 @@ import React, { createContext, useState, useCallback, useRef, useMemo } from 're
 import NotificationContainer from '../components/common/NotificationContainer';
 
 /**
+ * Configuración centralizada de duraciones para notificaciones
+ * Todos los tiempos están en milisegundos
+ */
+const DURACIONES_NOTIFICACION = {
+  // Duraciones por tipo
+  DEFAULT: 5000,      // 5 segundos - duración estándar
+  SUCCESS: 4000,      // 4 segundos - éxito se puede leer rápido
+  ERROR: 7000,        // 7 segundos - errores necesitan más tiempo
+  WARNING: 5000,      // 5 segundos - advertencias duración estándar
+  INFO: 4000,         // 4 segundos - información se puede leer rápido
+  
+  // Configuración de detección de duplicados
+  VENTANA_DUPLICADOS: 5000, // 5 segundos para detectar duplicados
+};
+
+/**
  * Contexto específico para la gestión de notificaciones
  * 
  * Características:
@@ -11,6 +27,7 @@ import NotificationContainer from '../components/common/NotificationContainer';
  * - Auto-cierre configurable por notificación
  * - Sistema de IDs únicos para control granular
  * - Cleanup automático para prevenir memory leaks
+ * - Detección de duplicados para evitar spam
  */
 const NotificationContext = createContext(null);
 
@@ -38,7 +55,7 @@ export const NotificationProvider = ({ children }) => {
   const eliminarNotificacion = useCallback((id) => {
     setNotificaciones(prev => prev.filter(notif => notif.id !== id));
     
-    // Limpiar timer si existe (aunque ya no los usamos aquí)
+    // Limpiar timer si existe
     const timer = timersRef.current.get(id);
     if (timer) {
       clearTimeout(timer);
@@ -58,23 +75,73 @@ export const NotificationProvider = ({ children }) => {
    * @returns {string} - ID de la notificación creada
    */
   const agregarNotificacion = useCallback((notificacion) => {
+    const ahora = Date.now();
+    
+    // Verificar si ya existe una notificación idéntica reciente (ventana de 1 segundo)
+    const existeDuplicado = notificaciones.some(notif => {
+      const tiempoTranscurrido = ahora - notif.timestamp;
+      return notif.type === notificacion.type &&
+             notif.mensaje === notificacion.mensaje &&
+             notif.titulo === (notificacion.titulo || getTituloDefault(notificacion.type)) &&
+             tiempoTranscurrido < 1000; // Ventana de 1 segundo para duplicados
+    });
+
+    if (existeDuplicado) {
+      return null; // No crear notificación duplicada
+    }
+
     const id = generarId();
+    
+    // Determinar duración según el tipo si no se especifica
+    let duracion = notificacion.autoCloseMs;
+    if (duracion === undefined) {
+      switch(notificacion.type) {
+        case 'success':
+          duracion = DURACIONES_NOTIFICACION.SUCCESS;
+          break;
+        case 'error':
+          duracion = DURACIONES_NOTIFICACION.ERROR;
+          break;
+        case 'warning':
+          duracion = DURACIONES_NOTIFICACION.WARNING;
+          break;
+        case 'info':
+          duracion = DURACIONES_NOTIFICACION.INFO;
+          break;
+        default:
+          duracion = DURACIONES_NOTIFICACION.DEFAULT;
+      }
+    }
+    
     const nuevaNotificacion = {
       id,
       type: 'info',
       dismissible: true,
       ...notificacion,
-      autoCloseMs: 4000, // Asegurar que siempre sea 4 segundos, sin importar lo que se pase
-      fechaCreacion: new Date()
+      autoCloseMs: duracion,
+      timestamp: ahora
     };
 
     setNotificaciones(prev => [...prev, nuevaNotificacion]);
 
-    // El auto-cierre se maneja desde el componente AlertMessage
-    // No manejamos timers aquí para evitar conflictos
+    // NO configurar auto-cierre aquí
+    // El componente AlertMessage maneja su propio auto-cierre con animación
 
     return id;
-  }, [generarId]);
+  }, [generarId, notificaciones]);
+
+  /**
+   * Helper para obtener título por defecto
+   */
+  const getTituloDefault = (type) => {
+    switch(type) {
+      case 'success': return 'Éxito';
+      case 'error': return 'Error';
+      case 'warning': return 'Advertencia';
+      case 'info': return 'Información';
+      default: return 'Información';
+    }
+  };
 
   /**
    * Elimina todas las notificaciones
@@ -95,6 +162,7 @@ export const NotificationProvider = ({ children }) => {
       type: 'success',
       titulo: opciones.titulo || 'Éxito',
       mensaje,
+      autoCloseMs: DURACIONES_NOTIFICACION.SUCCESS,
       ...opciones
     });
   }, [agregarNotificacion]);
@@ -104,6 +172,7 @@ export const NotificationProvider = ({ children }) => {
       type: 'error',
       titulo: opciones.titulo || 'Error',
       mensaje,
+      autoCloseMs: DURACIONES_NOTIFICACION.ERROR,
       ...opciones
     });
   }, [agregarNotificacion]);
@@ -113,6 +182,7 @@ export const NotificationProvider = ({ children }) => {
       type: 'warning',
       titulo: opciones.titulo || 'Advertencia',
       mensaje,
+      autoCloseMs: DURACIONES_NOTIFICACION.WARNING,
       ...opciones
     });
   }, [agregarNotificacion]);
@@ -122,6 +192,7 @@ export const NotificationProvider = ({ children }) => {
       type: 'info',
       titulo: opciones.titulo || 'Información',
       mensaje,
+      autoCloseMs: DURACIONES_NOTIFICACION.INFO,
       ...opciones
     });
   }, [agregarNotificacion]);
@@ -129,6 +200,9 @@ export const NotificationProvider = ({ children }) => {
   const valor = useMemo(() => ({
     // Estado
     notificaciones,
+    
+    // Configuración (por si se necesita acceso externo)
+    duraciones: DURACIONES_NOTIFICACION,
     
     // Operaciones principales
     agregarNotificacion,
@@ -154,7 +228,7 @@ export const NotificationProvider = ({ children }) => {
   return (
     <NotificationContext.Provider value={valor}>
       {children}
-      <NotificationContainer 
+      <NotificationContainer
         notificaciones={notificaciones}
         onClose={eliminarNotificacion}
       />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { colors } from '../../config/colors';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
@@ -6,9 +6,11 @@ import ResultWithPattern from '../../components/ui/ResultWithPattern';
 import ExamDetailModal from '../../components/common/ExamDetailModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import EmptyState from '../../components/ui/EmptyState';
+import SearchInput from '../../components/ui/SearchInput';
 import useNotificaciones from '../../hooks/useNotificaciones';
 import useResults from '../../hooks/useResults';
 import { transformBackendResultsToFrontend } from '../../services/utils/resultsUtils';
+import { includesIgnoringAccents } from '../../services/utils/stringUtils';
 
 const DashboardHome = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -20,7 +22,6 @@ const DashboardHome = () => {
     allResults,
     pagination,
     isLoading,
-    error,
     changePage,
     changeSearchTerm,
     refresh
@@ -39,11 +40,11 @@ const DashboardHome = () => {
   const filteredResults = transformedResults.filter(item => {
     if (!searchTerm) return true;
     
-    const searchLower = searchTerm.toLowerCase();
-    const patientName = item.patientName?.toLowerCase() || '';
+    const searchNormalized = searchTerm.trim();
+    const patientName = item.patientName || '';
     const cedula = item.cedula || '';
     
-    return patientName.includes(searchLower) || cedula.includes(searchLower);
+    return includesIgnoringAccents(patientName, searchNormalized) || cedula.includes(searchNormalized);
   });
 
   // Manejar cambio en término de búsqueda
@@ -108,28 +109,13 @@ const DashboardHome = () => {
             </p>
           </div>
           <div className="flex items-center">
-            <div className="relative mr-4">
-              <input
-                type="text"
-                placeholder="Buscar paciente..."
-                value={searchTerm}
-                onChange={handleSearchChange}
-                className="border border-gray-300 rounded-md py-2 px-4 pr-10 focus:outline-none focus:ring-2 focus:border-transparent"
-                style={{ 
-                  focusRingColor: colors.primary.red,
-                  '--tw-ring-color': colors.primary.red
-                }}
-              />
-              <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                className="h-5 w-5 text-gray-400 absolute right-3 top-2.5" 
-                fill="none" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
+            <SearchInput
+              id="search-patients"
+              placeholder="Buscar paciente..."
+              value={searchTerm}
+              onChange={handleSearchChange}
+              className="w-64"
+            />
           </div>
         </div>
         

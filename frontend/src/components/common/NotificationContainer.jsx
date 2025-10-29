@@ -3,12 +3,12 @@ import AlertMessage from './AlertMessage';
 
 /**
  * Contenedor de notificaciones que muestra todas las notificaciones activas
- * Posicionado debajo del header y completamente responsivo
+ * Posicionado en la esquina superior derecha con animaciones suaves
  * 
  * Características:
- * - Posicionamiento fijo que evita superponerse con el header
+ * - Posicionamiento fijo en esquina superior derecha
  * - Centrado horizontal en móviles, esquina superior derecha en desktop
- * - Stack de notificaciones con animaciones suaves
+ * - Stack de notificaciones con animaciones suaves de entrada
  * - Auto-scroll cuando hay muchas notificaciones
  * - Completamente responsivo para todos los dispositivos
  * - Z-index apropiado para estar visible sin interferir
@@ -40,8 +40,8 @@ const NotificationContainer = ({ notificaciones = [], onClose }) => {
               type={notif.type}
               mensaje={notif.mensaje}
               titulo={notif.titulo}
-              dismissible={true} // Todas las notificaciones tienen botón de cerrar
-              autoCloseMs={4000} // Todas duran 4 segundos
+              dismissible={notif.dismissible}
+              autoCloseMs={notif.autoCloseMs} // Pasar el tiempo de auto-cierre
               mostrarIcono={notif.mostrarIcono !== false}
               onClose={() => onClose(notif.id)}
             />

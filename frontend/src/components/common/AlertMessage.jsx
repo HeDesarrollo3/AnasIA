@@ -33,11 +33,11 @@ import './AlertMessage.css';
 const AlertMessage = ({
   type = 'info',
   mensaje,
-  dismissible = true, // Cambiado a true por defecto para que todas tengan botón de cerrar
+  dismissible = true,
   onClose,
   titulo,
   children,
-  autoCloseMs = 4000, // Cambiado a 4 segundos por defecto
+  autoCloseMs = 0, // 0 = No auto-cierre (se maneja desde NotificationContext)
   mostrarIcono = true
 }) => {
   const [isVisible, setIsVisible] = useState(true);
@@ -51,20 +51,20 @@ const AlertMessage = ({
       setTimeout(() => {
         setIsVisible(false);
         onClose && onClose();
-      }, 300); // Duración de la animación de salida
+      }, 500); // Duración de la animación de salida (500ms para coincidir con duration-500)
     }
   }, [onClose, isExiting]);
 
-  // Auto-cierre del mensaje - SIEMPRE 4 segundos
+  // Auto-cierre del mensaje - Solo si autoCloseMs > 0
   useEffect(() => {
     if (autoCloseMs > 0) {
       const timer = setTimeout(() => {
         manejarCierre();
-      }, 4000); // Fijo a 4 segundos para todas las notificaciones
+      }, autoCloseMs);
 
       return () => clearTimeout(timer);
     }
-  }, [manejarCierre, autoCloseMs]); // Agregar autoCloseMs a las dependencias
+  }, [manejarCierre, autoCloseMs]);
 
   // Return condicional después de todos los hooks
   if (!mensaje && !children) return null;
@@ -116,7 +116,7 @@ const AlertMessage = ({
     <div 
       className={`
         alert-container flex items-start p-3 sm:p-4 rounded-lg border mb-4 shadow-lg
-        transition-all duration-300 ease-out
+        transition-all duration-500 ease-in-out
         ${isExiting ? 'opacity-0 transform translate-x-full scale-95' : 'opacity-100 transform translate-x-0 scale-100'}
         relative w-full max-w-full text-sm
         overflow-hidden mx-auto

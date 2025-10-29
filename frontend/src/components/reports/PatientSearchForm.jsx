@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { colors } from '../../config/colors';
 import Button from '../ui/Button';
-import InputField from '../ui/InputField';
+import SearchInput from '../ui/SearchInput';
 
 /**
  * Componente para búsqueda de pacientes en reportes
- * Replica la funcionalidad del template HTML original
+ * Usa componentes reutilizables para mantener consistencia
  */
 const PatientSearchForm = ({ onSearch, isLoading = false }) => {
   const [searchData, setSearchData] = useState({
@@ -56,45 +56,23 @@ const PatientSearchForm = ({ onSearch, isLoading = false }) => {
       <form onSubmit={handleSubmit}>
         <div className="flex flex-wrap gap-4 mb-6">
           <div className="flex-1 min-w-[250px]">
-            <label 
-              htmlFor="patient-name" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Nombre del paciente
-            </label>
-            <input
-              type="text"
+            <SearchInput
               id="patient-name"
+              label="Nombre del paciente"
+              placeholder="Ej: Juan Pérez"
               value={searchData.patientName}
               onChange={(e) => handleInputChange('patientName', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                focusRingColor: colors.primary.red,
-                '--tw-ring-color': colors.primary.red 
-              }}
-              placeholder="Ej: Juan Pérez"
               disabled={isLoading}
             />
           </div>
           
           <div className="flex-1 min-w-[250px]">
-            <label 
-              htmlFor="patient-document" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Documento de identidad
-            </label>
-            <input
-              type="text"
+            <SearchInput
               id="patient-document"
+              label="Documento de identidad"
+              placeholder="Ej: 1098765432"
               value={searchData.patientDocument}
               onChange={(e) => handleInputChange('patientDocument', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                focusRingColor: colors.primary.red,
-                '--tw-ring-color': colors.primary.red 
-              }}
-              placeholder="Ej: 1098765432"
               disabled={isLoading}
             />
           </div>

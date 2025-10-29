@@ -30,11 +30,7 @@ const CLASS_PATTERNS_MAP = {
   'CITOPLASMATICO': 'Citoplasmático',
   'MITOTICO': 'Mitótico', 
   'NEGATIVO': 'Negativo',
-  'NUCLEAR': 'Nuclear',
-  'HOMOGENEO': 'Homogéneo',
-  'NUCLEOLAR': 'Nucleolar',
-  'CENTRÔMERICO': 'Centromérico',
-  'MOTEADO': 'Moteado'
+  'NUCLEAR': 'Nuclear'
 };
 
 /**

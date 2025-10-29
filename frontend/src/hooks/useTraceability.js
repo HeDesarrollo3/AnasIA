@@ -1,123 +1,135 @@
-import { useState, useEffect, useMemo } from 'react';
-import { traceabilityTestData, filterTraceabilityData } from '../services/data/traceabilityTestData';
+import { useState, useEffect, useCallback } from 'react';
+import traceabilityService from '../services/api/traceabilityService';
+import { 
+  transformTraceabilityListFromBackend, 
+  transformTraceabilityDetailFromBackend 
+} from '../services/utils/traceabilityUtils';
+import useNotificaciones from './useNotificaciones';
 
 /**
  * Hook personalizado para manejar la lógica de trazabilidad
- * Gestiona filtros, paginación y datos de trazabilidad
+ * Gestiona la obtención de datos desde la API, paginación y detalles
  */
 const useTraceability = () => {
-  // Estado para filtros
-  const [filters, setFilters] = useState({
-    userName: '',
-    patientName: '',
-    testType: 'all',
-    dateFrom: '',
-    dateTo: '',
-    validationStatus: 'all' // all, validated, pending
-  });
+  const { mostrarError } = useNotificaciones();
+
+  // Estado para los datos
+  const [data, setData] = useState([]);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Estado para paginación
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Estado para registro seleccionado (modal de detalles)
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
-  // Resetear página cuando cambian los filtros
+  /**
+   * Obtiene los registros de trazabilidad desde la API
+   */
+  const fetchTraceabilityData = useCallback(async (page = 1) => {
+    setIsLoading(true);
+    try {
+      const response = await traceabilityService.obtenerRegistros({
+        page,
+        limit: itemsPerPage
+      });
+
+      // Transformar datos del backend al formato del frontend
+      const transformedData = transformTraceabilityListFromBackend(response.data);
+      
+      setData(transformedData);
+      setTotalRecords(response.total);
+      setTotalPages(response.totalPages);
+      setCurrentPage(response.page);
+    } catch (error) {
+      console.error('Error al obtener datos de trazabilidad:', error);
+      mostrarError(
+        error.response?.data?.message || 'No se pudieron cargar los registros de trazabilidad',
+        { titulo: 'Error al cargar datos' }
+      );
+      setData([]);
+      setTotalRecords(0);
+      setTotalPages(1);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [itemsPerPage, mostrarError]);
+
+  /**
+   * Obtiene el detalle completo de un registro
+   */
+  const fetchTraceabilityDetail = useCallback(async (traceabilityId) => {
+    setIsLoadingDetail(true);
+    try {
+      const response = await traceabilityService.obtenerDetallePorId(traceabilityId);
+      
+      // Transformar datos del backend al formato del frontend
+      const transformedDetail = transformTraceabilityDetailFromBackend(response);
+      
+      setSelectedRecord(transformedDetail);
+    } catch (error) {
+      console.error(`Error al obtener detalle de trazabilidad ${traceabilityId}:`, error);
+      mostrarError(
+        error.response?.data?.message || 'No se pudo cargar el detalle del registro',
+        { titulo: 'Error al cargar detalle' }
+      );
+      setSelectedRecord(null);
+    } finally {
+      setIsLoadingDetail(false);
+    }
+  }, [mostrarError]);
+
+  /**
+   * Carga inicial de datos
+   */
   useEffect(() => {
-    setCurrentPage(1);
-  }, [filters]);
-
-  // Datos filtrados usando useMemo para optimizar
-  const filteredData = useMemo(() => {
-    return filterTraceabilityData(filters);
-  }, [filters]);
-
-  // Datos paginados
-  const paginatedData = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return filteredData.slice(startIndex, endIndex);
-  }, [filteredData, currentPage, itemsPerPage]);
-
-  // Total de páginas
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-
-  // Total de registros
-  const totalRecords = filteredData.length;
-
-  /**
-   * Actualiza un filtro específico
-   */
-  const updateFilter = (filterName, value) => {
-    setFilters(prev => ({
-      ...prev,
-      [filterName]: value
-    }));
-  };
-
-  /**
-   * Limpia todos los filtros
-   */
-  const clearFilters = () => {
-    setFilters({
-      userName: '',
-      patientName: '',
-      testType: 'all',
-      dateFrom: '',
-      dateTo: '',
-      validationStatus: 'all'
-    });
-  };
+    fetchTraceabilityData(currentPage);
+  }, [fetchTraceabilityData, currentPage]);
 
   /**
    * Cambia de página
    */
-  const changePage = (pageNumber) => {
-    if (pageNumber >= 1 && pageNumber <= totalPages) {
+  const changePage = useCallback((pageNumber) => {
+    if (pageNumber >= 1 && pageNumber <= totalPages && pageNumber !== currentPage) {
       setCurrentPage(pageNumber);
     }
-  };
+  }, [totalPages, currentPage]);
 
   /**
    * Selecciona un registro para ver detalles
+   * Carga el detalle completo desde la API
    */
-  const selectRecord = (record) => {
-    setSelectedRecord(record);
-  };
+  const selectRecord = useCallback((record) => {
+    if (record && record.id) {
+      fetchTraceabilityDetail(record.id);
+    }
+  }, [fetchTraceabilityDetail]);
 
   /**
    * Cierra el modal de detalles
    */
-  const closeRecordDetails = () => {
+  const closeRecordDetails = useCallback(() => {
     setSelectedRecord(null);
-  };
+  }, []);
 
   /**
-   * Verifica si hay filtros activos
+   * Refresca los datos
    */
-  const hasActiveFilters = () => {
-    return (
-      filters.userName !== '' ||
-      filters.patientName !== '' ||
-      filters.testType !== 'all' ||
-      filters.dateFrom !== '' ||
-      filters.dateTo !== '' ||
-      filters.validationStatus !== 'all'
-    );
-  };
+  const refresh = useCallback(() => {
+    fetchTraceabilityData(currentPage);
+  }, [fetchTraceabilityData, currentPage]);
 
   return {
     // Datos
-    data: paginatedData,
-    allData: filteredData,
+    data,
+    allData: data, // Para compatibilidad con componentes existentes
     totalRecords,
-    
-    // Filtros
-    filters,
-    updateFilter,
-    clearFilters,
-    hasActiveFilters: hasActiveFilters(),
+    isLoading,
+    isLoadingDetail,
     
     // Paginación
     currentPage,
@@ -128,7 +140,10 @@ const useTraceability = () => {
     // Registro seleccionado
     selectedRecord,
     selectRecord,
-    closeRecordDetails
+    closeRecordDetails,
+    
+    // Utilidades
+    refresh
   };
 };
 

@@ -11,3 +11,5 @@ export { default as StatCard } from './StatCard';
 export { default as AccuracyPieChart } from './AccuracyPieChart';
 export { default as PipelineFlowChart } from './PipelineFlowChart';
 export { default as AnalyticsDashboard } from './AnalyticsDashboard';
+export { default as CorrectionRateChart } from './CorrectionRateChart';
+export { default as AnalyticsDateFilters } from './AnalyticsDateFilters';

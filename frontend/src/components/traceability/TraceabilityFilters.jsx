@@ -1,10 +1,12 @@
 import React from 'react';
 import { colors } from '../../config/colors';
 import Button from '../ui/Button';
+import SearchInput from '../ui/SearchInput';
+import SearchSelect from '../ui/SearchSelect';
 
 /**
  * Componente para filtros de búsqueda de trazabilidad
- * Reutiliza estilos existentes y mantiene consistencia con el diseño
+ * Usa componentes reutilizables para mantener consistencia
  */
 const TraceabilityFilters = ({ 
   filters, 
@@ -40,131 +42,71 @@ const TraceabilityFilters = ({
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           {/* Usuario */}
-          <div>
-            <label 
-              htmlFor="username-search" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Usuario
-            </label>
-            <input
-              type="text"
-              id="username-search"
-              value={filters.userName}
-              onChange={(e) => handleInputChange('userName', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                '--tw-ring-color': colors.primary.red 
-              }}
-              placeholder="Nombre o ID de usuario"
-            />
-          </div>
+          <SearchInput
+            id="username-search"
+            name="userName"
+            label="Usuario"
+            placeholder="Nombre o ID de usuario"
+            value={filters.userName}
+            onChange={(e) => handleInputChange('userName', e.target.value)}
+          />
 
           {/* Paciente */}
-          <div>
-            <label 
-              htmlFor="patient-traceability" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Paciente
-            </label>
-            <input
-              type="text"
-              id="patient-traceability"
-              value={filters.patientName}
-              onChange={(e) => handleInputChange('patientName', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                '--tw-ring-color': colors.primary.red 
-              }}
-              placeholder="Nombre o documento del paciente"
-            />
-          </div>
+          <SearchInput
+            id="patient-traceability"
+            name="patientName"
+            label="Paciente"
+            placeholder="Nombre o documento del paciente"
+            value={filters.patientName}
+            onChange={(e) => handleInputChange('patientName', e.target.value)}
+          />
 
           {/* Tipo de prueba */}
-          <div>
-            <label 
-              htmlFor="test-type-select" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Tipo de prueba
-            </label>
-            <select
-              id="test-type-select"
-              value={filters.testType}
-              onChange={(e) => handleInputChange('testType', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                '--tw-ring-color': colors.primary.red 
-              }}
-            >
-              <option value="all">Todos los tipos</option>
-              <option value="ANA's">ANA's</option>
-            </select>
-          </div>
+          <SearchSelect
+            id="test-type-select"
+            name="testType"
+            label="Tipo de prueba"
+            value={filters.testType}
+            onChange={(e) => handleInputChange('testType', e.target.value)}
+            options={[
+              { value: 'all', label: 'Todos los tipos' },
+              { value: "ANA's", label: "ANA's" }
+            ]}
+          />
 
           {/* Fecha desde */}
-          <div>
-            <label 
-              htmlFor="date-from" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Fecha desde
-            </label>
-            <input
-              type="date"
-              id="date-from"
-              value={filters.dateFrom}
-              onChange={(e) => handleInputChange('dateFrom', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                '--tw-ring-color': colors.primary.red 
-              }}
-            />
-          </div>
+          <SearchInput
+            id="date-from"
+            name="dateFrom"
+            type="date"
+            label="Fecha desde"
+            value={filters.dateFrom}
+            onChange={(e) => handleInputChange('dateFrom', e.target.value)}
+          />
 
           {/* Fecha hasta */}
-          <div>
-            <label 
-              htmlFor="date-to" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Fecha hasta
-            </label>
-            <input
-              type="date"
-              id="date-to"
-              value={filters.dateTo}
-              onChange={(e) => handleInputChange('dateTo', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                '--tw-ring-color': colors.primary.red 
-              }}
-            />
-          </div>
+          <SearchInput
+            id="date-to"
+            name="dateTo"
+            type="date"
+            label="Fecha hasta"
+            value={filters.dateTo}
+            onChange={(e) => handleInputChange('dateTo', e.target.value)}
+          />
 
           {/* Estado de validación */}
-          <div>
-            <label 
-              htmlFor="validation-status" 
-              className="block text-sm text-gray-600 mb-1"
-            >
-              Estado de validación
-            </label>
-            <select
-              id="validation-status"
-              value={filters.validationStatus}
-              onChange={(e) => handleInputChange('validationStatus', e.target.value)}
-              className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:border-transparent"
-              style={{ 
-                '--tw-ring-color': colors.primary.red 
-              }}
-            >
-              <option value="all">Todos</option>
-              <option value="validated">Validados</option>
-              <option value="pending">Pendientes</option>
-            </select>
-          </div>
+          <SearchSelect
+            id="validation-status"
+            name="validationStatus"
+            label="Estado de validación"
+            value={filters.validationStatus}
+            onChange={(e) => handleInputChange('validationStatus', e.target.value)}
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'validated', label: 'Validados' },
+              { value: 'pending', label: 'Pendientes' }
+            ]}
+          />
         </div>
 
         {/* Botones de acción */}

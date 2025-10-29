@@ -9,7 +9,7 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(false);
-  const [inicializando, setInicializando] = useState(true); // Nuevo estado
+  const [inicializando, setInicializando] = useState(true);
   const [errorAuth, setErrorAuth] = useState(null);
   
   // Hook de notificaciones desde el contexto separado
@@ -20,11 +20,14 @@ export const AuthProvider = ({ children }) => {
     sessionManager.setNotificationCallback((notificacion) => {
       if (notificacion.type === 'warning') {
         mostrarAdvertencia(notificacion.mensaje, {
-          titulo: notificacion.titulo
+          titulo: notificacion.titulo,
+          autoCloseMs: notificacion.autoCloseMs,
+          dismissible: notificacion.dismissible
         });
       } else if (notificacion.type === 'error') {
         mostrarError(notificacion.mensaje, {
-          titulo: notificacion.titulo
+          titulo: notificacion.titulo,
+          autoCloseMs: notificacion.autoCloseMs
         });
       }
     });
@@ -34,8 +37,12 @@ export const AuthProvider = ({ children }) => {
       if (evento.type === 'SESSION_EXPIRED') {
         setUsuario(null);
         setErrorAuth('Sesión expirada');
+        setCargando(false);
       }
     });
+
+    // Configurar la URL de redirección
+    sessionManager.setRedirectUrl('/login');
 
     return () => {
       removeSessionListener();
@@ -163,26 +170,20 @@ export const AuthProvider = ({ children }) => {
     try {
       const tokens = obtenerTokens();
       if (tokens?.user && tokens?.access) {
-        // VERIFICAR LA VALIDEZ DEL TOKEN CON EL SERVIDOR
         try {
-          // Intentar obtener datos del usuario para validar que el token es válido
           const datosCompletos = await authService.actualizarDatosUsuario();
           setUsuario(datosCompletos);
         } catch (error) {
-          // Si es 401, probablemente token expirado - usar sessionManager
           if (error.response?.status === 401) {
-            sessionManager.handleRefreshTokenExpired(error);
+            // El interceptor automáticamente intentará renovar el token
+            // Si falla, sessionManager se encarga del cleanup
           } else {
-            // Otros errores, limpiar sesión silenciosamente
             limpiarTokens();
             setUsuario(null);
           }
         }
-      } else {
-        // No hay tokens válidos almacenados
       }
     } catch (error) {
-      // En caso de error, limpiar tokens corruptos
       sessionManager.handleInvalidToken(error);
     } finally {
       setInicializando(false);

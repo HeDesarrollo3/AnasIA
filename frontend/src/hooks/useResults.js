@@ -70,12 +70,19 @@ const useResults = ({
         totalPages: response.totalPages
       }));
     } catch (err) {
-      console.error('Error al cargar resultados:', err);
+      // Si es error 401, el interceptor de axios y sessionManager ya lo manejan
+      // No mostrar notificación adicional
+      if (err.response?.status === 401) {
+        setResults([]);
+        setIsLoading(false);
+        return; // Salir temprano, no mostrar notificación
+      }
+      
       const errorMessage = err.response?.data?.message || 'Error al cargar los resultados';
       setError(errorMessage);
       setResults([]);
       
-      // Mostrar notificación de error si está habilitado
+      // Mostrar notificación de error solo si está habilitado y NO es un error 401
       if (showErrorNotifications) {
         mostrarError(errorMessage, {
           titulo: 'Error al cargar exámenes'

@@ -1,7 +1,6 @@
 import React from 'react';
 import { colors } from '../../config/colors';
-import Button from '../ui/Button';
-import { Edit, Trash2 } from 'lucide-react';
+import { Edit, Trash2, User } from 'lucide-react';
 
 /**
  * Tabla de usuarios del sistema
@@ -16,7 +15,7 @@ const UsersTable = ({ users, onEdit, onDelete }) => {
     const year = date.getFullYear();
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `${day}/${month}/${year}, ${hours}:${minutes}`;
+    return `${day}/${month}/${year} ${hours}:${minutes}`;
   };
 
   const getRoleBadgeColor = (role) => {
@@ -41,41 +40,42 @@ const UsersTable = ({ users, onEdit, onDelete }) => {
 
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
+      <table className="min-w-full divide-y divide-gray-200 table-fixed">
         <thead style={{ backgroundColor: 'rgba(154, 38, 43, 0.1)' }}>
           <tr>
             <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
+              className="px-3 py-3 text-left text-sm font-semibold text-gray-700"
+              style={{ width: '20%' }}
             >
-              Nombre completo
+              Usuario
             </th>
             <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
-            >
-              Nombre de usuario
-            </th>
-            <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
+              className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
+              style={{ width: '22%' }}
             >
               Email
             </th>
             <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
+              className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
+              style={{ width: '16%' }}
             >
               Cargo
             </th>
             <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
+              className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
+              style={{ width: '14%' }}
             >
               Rol
             </th>
             <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
+              className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
+              style={{ width: '18%' }}
             >
-              Último inicio de sesión
+              Última sesión
             </th>
             <th 
-              className="px-4 py-3 text-center text-sm font-semibold text-gray-700"
+              className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
+              style={{ width: '10%' }}
             >
               Acciones
             </th>
@@ -87,44 +87,43 @@ const UsersTable = ({ users, onEdit, onDelete }) => {
               key={user.id}
               className="hover:bg-gray-50 transition-colors"
             >
-              <td className="px-4 py-4 whitespace-nowrap text-center">
-                <div className="text-sm font-medium" style={{ color: colors.text.dark }}>
+              <td className="px-3 py-3">
+                <div className="text-sm font-medium truncate" style={{ color: colors.text.dark }}>
                   {user.fullName}
                 </div>
-              </td>
-              <td className="px-4 py-4 whitespace-nowrap text-center">
-                <div className="text-sm" style={{ color: colors.text.primary }}>
-                  {user.username}
+                <div className="flex items-center gap-1 text-xs" style={{ color: colors.text.secondary }}>
+                  <User size={12} style={{ color: colors.text.secondary }} />
+                  <span className="truncate">{user.username}</span>
                 </div>
               </td>
-              <td className="px-4 py-4 whitespace-nowrap text-center">
-                <div className="text-sm" style={{ color: colors.text.primary }}>
+              <td className="px-3 py-3 text-center">
+                <div className="text-sm truncate" style={{ color: colors.text.primary }}>
                   {user.email}
                 </div>
               </td>
-              <td className="px-4 py-4 whitespace-nowrap text-center">
-                <div className="text-sm" style={{ color: colors.text.primary }}>
+              <td className="px-3 py-3 text-center">
+                <div className="text-sm break-words" style={{ color: colors.text.primary }}>
                   {user.position}
                 </div>
               </td>
-              <td className="px-4 py-4 whitespace-nowrap text-center">
+              <td className="px-3 py-3 text-center">
                 <span 
-                  className="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border"
+                  className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border"
                   style={{ 
                     backgroundColor: getRoleBadgeColor(user.role).background,
                     color: getRoleBadgeColor(user.role).text,
                     borderColor: getRoleBadgeColor(user.role).border
                   }}
                 >
-                  {user.role}
+                  {user.role === 'Administrador' ? 'Administrador' : 'Estándar'}
                 </span>
               </td>
-              <td className="px-4 py-4 whitespace-nowrap text-center">
-                <div className="text-sm" style={{ color: colors.text.secondary }}>
+              <td className="px-3 py-3 text-center">
+                <div className="text-xs" style={{ color: colors.text.secondary }}>
                   {formatDate(user.lastLogin)}
                 </div>
               </td>
-              <td className="px-4 py-4 whitespace-nowrap text-center">
+              <td className="px-3 py-3">
                 <div className="flex items-center justify-center gap-2">
                   <button
                     onClick={() => onEdit(user)}

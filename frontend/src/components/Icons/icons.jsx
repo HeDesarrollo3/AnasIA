@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Search,
   User,
+  Users,
   
   // Acciones principales
   Upload,
@@ -136,6 +137,7 @@ export const Icons = {
   home: createLucideWrapper(Home),
   search: createLucideWrapper(Search),
   user: createLucideWrapper(User),
+  users: createLucideWrapper(Users),
   chevronLeft: createLucideWrapper(ChevronLeft),
   chevronRight: createLucideWrapper(ChevronRight),
   arrowLeft: createLucideWrapper(ArrowLeft),
@@ -162,7 +164,8 @@ export const Icons = {
   anas: ANAIcon, // Alias para compatibilidad
   cell: CellIcon,
   cellComplex: CellComplexIcon,
-  configuracion: createLucideWrapper(Settings) // Alias para compatibilidad
+  configuracion: createLucideWrapper(Settings), // Alias para compatibilidad
+  usuarios: createLucideWrapper(Users) // Icono para gestión de usuarios
 };
 
 // COMPONENTE UNIVERSAL PARA ICONOS

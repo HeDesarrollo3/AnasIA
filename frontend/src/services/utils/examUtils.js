@@ -2,6 +2,7 @@
  * Utilidades para el manejo y formateo de datos de exámenes
  * Funciones reutilizables para evitar duplicación de código
  */
+import { includesIgnoringAccents } from './stringUtils';
 
 /**
  * Formatea una fecha para mostrar en tablas
@@ -66,18 +67,18 @@ export const getResultBadgeText = (result, confidence) => {
 };
 
 /**
- * Busca exámenes por nombre de paciente y/o documento
+ * Busca exámenes por nombre o documento del paciente
  * @param {Array} examData - Array de datos de exámenes
  * @param {string} patientName - Nombre del paciente (opcional)
  * @param {string} patientDocument - Documento del paciente (opcional)
  * @returns {Array} Exámenes filtrados
  */
 export const searchExams = (examData, patientName = '', patientDocument = '') => {
-  const nameQuery = patientName.toLowerCase().trim();
+  const nameQuery = patientName.trim();
   const documentQuery = patientDocument.trim();
 
   return examData.filter(exam => {
-    const matchesName = !nameQuery || exam.patientName.toLowerCase().includes(nameQuery);
+    const matchesName = !nameQuery || includesIgnoringAccents(exam.patientName, nameQuery);
     const matchesDocument = !documentQuery || exam.patientDocument.includes(documentQuery);
     
     return matchesName && matchesDocument;

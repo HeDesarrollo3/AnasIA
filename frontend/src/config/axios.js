@@ -56,8 +56,11 @@ const configurarInterceptores = (cliente) => {
       if (error.response && error.response.status === 401 && !original._retry) {
         original._retry = true;
         const refresh = obtenerRefreshToken();
+        
+        // Si no hay refresh token, significa que la sesión ya expiró
         if (!refresh) {
           limpiarTokens();
+          sessionManager.handleInvalidToken(error);
           return Promise.reject(error);
         }
 
@@ -66,6 +69,7 @@ const configurarInterceptores = (cliente) => {
           if (!solicitudRefreshEnCurso) {
             solicitudRefreshEnCurso = axios.post(`${API_BASE}/auth/refresh-access`, { refresh });
           }
+          
           const { data } = await solicitudRefreshEnCurso;
           solicitudRefreshEnCurso = null;
 
@@ -79,14 +83,16 @@ const configurarInterceptores = (cliente) => {
         } catch (e) {
           solicitudRefreshEnCurso = null;
           
+          // Cuando el refresh falla con 401, significa que el refresh token expiró
           if (e.response?.status === 401) {
-            // Refresh token expirado o inválido
             sessionManager.handleRefreshTokenExpired(e);
           } else {
-            // Otro tipo de error (red, servidor, etc.)
+            // Otros errores (red, servidor, etc.)
             limpiarTokens();
             sessionManager.handleInvalidToken(e);
           }
+          
+          return Promise.reject(e);
         }
       }
 

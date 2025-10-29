@@ -40,8 +40,8 @@ const LoginForm = () => {
       
       if (resultado.ok) {
         // La notificación de éxito se maneja en el AuthContext
-        // Navegar inmediatamente sin delay para evitar el flasheo
-        navigate('/dashboard');
+        // El useEffect en LoginPage maneja la navegación automáticamente
+        // NO navegar aquí para evitar doble navegación
       }
       // Los errores ya se manejan automáticamente en el AuthContext con notificaciones
     } catch (error) {

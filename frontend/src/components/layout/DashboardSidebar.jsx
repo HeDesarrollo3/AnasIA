@@ -35,10 +35,10 @@ const DashboardSidebar = ({ collapsed, onToggle }) => {
       icon: <Icon name="trazabilidad" size="md" className="text-gray-600" />
     },
     {
-      id: 'configuracion',
-      label: 'Configuración',
-      path: '/dashboard/configuracion',
-      icon: <Icon name="configuracion" size="md" className="text-gray-600" />
+      id: 'gestion-usuarios',
+      label: 'Gestión de Usuarios',
+      path: '/dashboard/gestion-usuarios',
+      icon: <Icon name="usuarios" size="md" className="text-gray-600" />
     }
   ];
 

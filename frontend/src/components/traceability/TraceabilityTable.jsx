@@ -3,12 +3,28 @@ import { colors } from '../../config/colors';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
-import ResultWithPattern from '../ui/ResultWithPattern';
 import { 
-  formatDateTime, 
-  getValidationStatus,
-  getValidationBadgeType 
+  formatDateTime
 } from '../../services/utils/traceabilityUtils';
+
+/**
+ * Determina el tipo de badge según el tipo de actividad
+ */
+const getActivityBadgeType = (activityType) => {
+  const activityTypeLower = activityType?.toLowerCase() || '';
+  
+  if (activityTypeLower.includes('crear') || activityTypeLower.includes('create')) {
+    return 'success'; // Verde para creaciones
+  }
+  if (activityTypeLower.includes('actualizar') || activityTypeLower.includes('update') || activityTypeLower.includes('modificar')) {
+    return 'info'; // Azul para actualizaciones
+  }
+  if (activityTypeLower.includes('eliminar') || activityTypeLower.includes('delete') || activityTypeLower.includes('borrar')) {
+    return 'danger'; // Rojo para eliminaciones
+  }
+  
+  return 'warning'; // Amarillo por defecto
+};
 
 /**
  * Componente de tabla para mostrar registros de trazabilidad
@@ -33,29 +49,17 @@ const TraceabilityTable = ({ data, onViewDetails }) => {
             className="border-b-2"
             style={{ borderColor: colors.primary.red }}
           >
-            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Nombre usuario
+            <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
+              Usuario
             </th>
             <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              ID usuario
+              Fecha y Hora
             </th>
             <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Fecha y hora
+              Tipo de Actividad
             </th>
             <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Paciente
-            </th>
-            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Prueba
-            </th>
-            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Resultado
-            </th>
-            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Estado
-            </th>
-            <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-              Acciones
+              Detalles del Cambio
             </th>
           </tr>
         </thead>
@@ -67,39 +71,24 @@ const TraceabilityTable = ({ data, onViewDetails }) => {
                 index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
               } hover:bg-gray-100 transition-colors`}
             >
-              <td className="py-3 px-4 text-sm text-gray-700">
-                {record.userName}
+              <td className="py-3 px-4 text-sm">
+                <div className="text-gray-700 font-medium">{record.userName}</div>
+                <div className="text-xs text-gray-400">{record.userRole || 'Analista'}</div>
               </td>
-              <td className="py-3 px-4 text-sm text-gray-600">
-                {record.userId}
-              </td>
-              <td className="py-3 px-4 text-sm text-gray-600">
+              <td className="py-3 px-4 text-sm text-gray-600 text-center">
                 {formatDateTime(record.dateTime)}
               </td>
-              <td className="py-3 px-4 text-sm text-gray-700">
-                <div>{record.patientName}</div>
-                <div className="text-xs text-gray-500">{record.patientDocument}</div>
+              <td className="py-3 px-4 text-sm text-center">
+                <div className="flex justify-center">
+                  <Badge 
+                    type={getActivityBadgeType(record.activityType)}
+                    className="px-1 py-1.5 min-w-[100px]"
+                  >
+                    {record.activityType || 'Sin especificar'}
+                  </Badge>
+                </div>
               </td>
-              <td className="py-3 px-4 text-sm">
-                <span className="text-sm text-gray-700">
-                  {record.testType}
-                </span>
-              </td>
-              <td className="py-3 px-4 text-sm whitespace-nowrap">
-                <ResultWithPattern 
-                  pattern={record.pattern}
-                  result={record.result}
-                  confidence={record.confidence}
-                />
-              </td>
-              <td className="py-3 px-4 text-sm">
-                <Badge 
-                  type={getValidationBadgeType(record.validated)}
-                >
-                  {getValidationStatus(record.validated)}
-                </Badge>
-              </td>
-              <td className="py-3 px-4 text-sm">
+              <td className="py-3 px-4 text-sm text-center">
                 <Button
                   size="table"
                   variant="primary"

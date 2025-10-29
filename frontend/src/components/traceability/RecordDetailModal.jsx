@@ -1,216 +1,323 @@
-import React from 'react';
+﻿import React from 'react';
 import { colors } from '../../config/colors';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+import ModalBase from '../ui/ModalBase';
+import LoadingSpinner from '../ui/LoadingSpinner';
+import { FileText } from 'lucide-react';
 import { 
   formatDateTime, 
   getResultBadgeType, 
-  formatResult,
-  getValidationStatus,
   getValidationBadgeType 
 } from '../../services/utils/traceabilityUtils';
 
-/**
- * Modal para mostrar detalles completos de un registro de trazabilidad
- * Muestra información detallada del registro seleccionado
- */
-const RecordDetailModal = ({ record, onClose }) => {
+const RecordDetailModal = ({ record, onClose, isLoading }) => {
   if (!record) return null;
 
-  return (
-    <div 
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-    >
-      <div 
-        className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div 
-          className="flex justify-between items-center p-6 border-b"
-          style={{ borderColor: colors.border.light }}
-        >
-          <h3 
-            className="text-2xl font-bold"
-            style={{ color: colors.primary.red }}
-          >
-            Detalles del Registro
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              className="h-6 w-6" 
-              fill="none" 
-              viewBox="0 0 24 24" 
-              stroke="currentColor"
-            >
-              <path 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                strokeWidth="2" 
-                d="M6 18L18 6M6 6l12 12" 
-              />
-            </svg>
-          </button>
-        </div>
+  const renderEntityInfo = () => {
+    const { entityTypeLabel, patientName, affectedUserName, resultPrediction } = record;
 
-        {/* Content */}
-        <div className="p-6">
-          {/* Información del registro */}
-          <div className="mb-6">
-            <h4 className="text-lg font-semibold text-gray-700 mb-4">
-              Información del Registro
-            </h4>
+    if (patientName) {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Nombre del Paciente
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.patientName || '-'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Tipo de Documento
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.patientDocumentType || '-'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Documento
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.patientDocument || '-'}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (affectedUserName) {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Nombre del Usuario
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.affectedUserName || '-'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Username
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.affectedUserUsername || '-'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Cargo
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.affectedUserRole || '-'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Correo
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.affectedUserEmail || '-'}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (resultPrediction) {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Predicción
+            </label>
+            <div className="mt-1">
+              <Badge type={getResultBadgeType(record.resultPrediction, record.resultConfidence)}>
+                {record.resultPrediction || '-'}
+              </Badge>
+            </div>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Porcentaje de Confianza
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.resultConfidence ? `${record.resultConfidence}%` : '-'}
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Status
+            </label>
+            <div className="mt-1">
+              <Badge type={getValidationBadgeType(record.resultStatus)}>
+                {record.resultStatus || '-'}
+              </Badge>
+            </div>
+          </div>
+          <div>
+            <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+              Fecha y Hora
+            </label>
+            <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+              {record.resultDateTime ? formatDateTime(record.resultDateTime) : '-'}
+            </p>
+          </div>
+          {record.resultObservations && (
+            <div className="md:col-span-2">
+              <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                Observaciones
+              </label>
+              <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                {record.resultObservations}
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-4">
+        <p className="text-sm text-gray-500">
+          {entityTypeLabel || 'No hay información disponible'}
+        </p>
+      </div>
+    );
+  };
+
+  const getEntityTitle = () => {
+    const { patientName, affectedUserName, resultPrediction } = record;
+    
+    if (patientName) return 'Información del Paciente';
+    if (affectedUserName) return 'Información del Usuario';
+    if (resultPrediction) return 'Información del Resultado';
+    return 'Información de la Entidad';
+  };
+
+  const renderFieldChanges = () => {
+    const { fieldChanges } = record;
+
+    if (!fieldChanges || fieldChanges.length === 0) {
+      return (
+        <div className="text-sm text-gray-500 text-center py-4 bg-gray-50 rounded-lg">
+          No hay cambios registrados para esta actividad
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {fieldChanges.map((change, index) => (
+          <div 
+            key={index}
+            className="border rounded-lg overflow-hidden"
+            style={{ borderColor: colors.border.light }}
+          >
+            {/* Encabezado del campo */}
+            <div 
+              className="px-4 py-2 border-b"
+              style={{ 
+                backgroundColor: '#F9FAFB',
+                borderColor: colors.border.light 
+              }}
+            >
+              <h5 className="text-sm font-semibold" style={{ color: colors.text.dark }}>
+                {change.fieldLabel || change.fieldName}
+              </h5>
+            </div>
+            
+            {/* Valores anterior y actual */}
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-x" style={{ borderColor: colors.border.light }}>
+              <div className="px-4 py-3">
+                <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                  Valor Anterior
+                </label>
+                <p className="text-sm mt-1.5 font-medium" style={{ color: colors.text.primary }}>
+                  {change.previousValue || <span className="text-gray-400 italic">Sin valor</span>}
+                </p>
+              </div>
+              <div className="px-4 py-3">
+                <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                  Valor Actual
+                </label>
+                <p className="text-sm mt-1.5 font-medium" style={{ color: colors.text.primary }}>
+                  {change.newValue || <span className="text-gray-400 italic">Sin valor</span>}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <ModalBase
+      isOpen={!!record}
+      onClose={onClose}
+      title="Detalles del Registro"
+      subtitle="Información completa de la actividad"
+      icon={FileText}
+      footer={
+        <div className="flex justify-end">
+          <Button variant="primary" size="medium" onClick={onClose} disabled={isLoading}>
+            Cerrar
+          </Button>
+        </div>
+      }
+    >
+      {isLoading ? (
+        <div className="flex justify-center items-center py-12">
+          <LoadingSpinner size="lg" type="circle" color="red" />
+        </div>
+      ) : (
+        <div className="px-8 py-6">
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-5 rounded-full" style={{ backgroundColor: colors.primary.red }} />
+              <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                Información General
+              </h4>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm text-gray-500">ID de Registro</label>
-                <p className="text-gray-700 font-medium">{record.id}</p>
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Fecha y Hora
+                </label>
+                <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                  {formatDateTime(record.dateTime)}
+                </p>
               </div>
               <div>
-                <label className="text-sm text-gray-500">Fecha y Hora</label>
-                <p className="text-gray-700 font-medium">
-                  {formatDateTime(record.dateTime)}
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Tipo de Actividad
+                </label>
+                <div className="mt-1">
+                  <Badge type={record.activityType === 'Crear' ? 'success' : record.activityType === 'Actualizar' ? 'info' : 'warning'}>
+                    {record.activityType || 'Sin especificar'}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-5 rounded-full" style={{ backgroundColor: colors.primary.red }} />
+              <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                Usuario que realizó la actividad
+              </h4>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Nombre del Usuario
+                </label>
+                <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                  {record.userName || '-'}
+                </p>
+              </div>
+              <div>
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Cargo
+                </label>
+                <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                  {record.userRole || '-'}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Información del usuario */}
-          <div className="mb-6">
-            <h4 className="text-lg font-semibold text-gray-700 mb-4">
-              Usuario que realizó la prueba
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm text-gray-500">Nombre</label>
-                <p className="text-gray-700 font-medium">{record.userName}</p>
-              </div>
-              <div>
-                <label className="text-sm text-gray-500">ID de Usuario</label>
-                <p className="text-gray-700 font-medium">{record.userId}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Información del paciente */}
-          <div className="mb-6">
-            <h4 className="text-lg font-semibold text-gray-700 mb-4">
-              Información del Paciente
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm text-gray-500">Nombre</label>
-                <p className="text-gray-700 font-medium">{record.patientName}</p>
-              </div>
-              <div>
-                <label className="text-sm text-gray-500">Documento</label>
-                <p className="text-gray-700 font-medium">{record.patientDocument}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Información de la prueba */}
-          <div className="mb-6">
-            <h4 className="text-lg font-semibold text-gray-700 mb-4">
-              Detalles de la Prueba
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm text-gray-500">Tipo de Prueba</label>
-                <div className="mt-1">
-                  <Badge 
-                    type={record.testType === "ANA's" ? 'info' : 'warning'}
-                  >
-                    {record.testType}
-                  </Badge>
-                </div>
-              </div>
-              <div>
-                <label className="text-sm text-gray-500">Resultado</label>
-                <div className="mt-1">
-                  <Badge 
-                    type={getResultBadgeType(record.result, record.confidence)}
-                  >
-                    {formatResult(record.result, record.confidence)}
-                  </Badge>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Información de validación */}
-          <div className="mb-6">
-            <h4 className="text-lg font-semibold text-gray-700 mb-4">
-              Estado de Validación
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm text-gray-500">Estado</label>
-                <div className="mt-1">
-                  <Badge 
-                    type={getValidationBadgeType(record.validated)}
-                  >
-                    {getValidationStatus(record.validated)}
-                  </Badge>
-                </div>
-              </div>
-              {record.validated && (
-                <>
-                  <div>
-                    <label className="text-sm text-gray-500">Validado por</label>
-                    <p className="text-gray-700 font-medium">
-                      {record.validatedBy || '-'}
-                    </p>
-                  </div>
-                  <div>
-                    <label className="text-sm text-gray-500">Fecha de validación</label>
-                    <p className="text-gray-700 font-medium">
-                      {record.validationDate 
-                        ? formatDateTime(record.validationDate) 
-                        : '-'
-                      }
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Observaciones */}
-          {record.observations && (
-            <div className="mb-6">
-              <h4 className="text-lg font-semibold text-gray-700 mb-4">
-                Observaciones
+          {/* Información de la entidad afectada (dinámica) */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-5 rounded-full" style={{ backgroundColor: colors.primary.red }} />
+              <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                {getEntityTitle()}
               </h4>
-              <div 
-                className="p-4 rounded-lg"
-                style={{ backgroundColor: colors.background.lightGray }}
-              >
-                <p className="text-gray-700">{record.observations}</p>
-              </div>
             </div>
-          )}
-        </div>
+            {renderEntityInfo()}
+          </div>
 
-        {/* Footer */}
-        <div 
-          className="flex justify-end p-6 border-t"
-          style={{ borderColor: colors.border.light }}
-        >
-          <Button
-            variant="primary"
-            size="medium"
-            onClick={onClose}
-          >
-            Cerrar
-          </Button>
+          {/* Detalles de la Actividad (campos modificados) */}
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-1 h-5 rounded-full" style={{ backgroundColor: colors.primary.red }} />
+              <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                Detalles de la Actividad
+              </h4>
+            </div>
+            
+            {/* Subsecciones para cada campo modificado */}
+            {renderFieldChanges()}
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </ModalBase>
   );
 };
 

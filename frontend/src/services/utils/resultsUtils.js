@@ -3,6 +3,8 @@
  * 
  * Funciones para normalizar y transformar datos entre backend y frontend
  */
+import { includesIgnoringAccents } from './stringUtils';
+import { formatearFecha } from './dateUtils';
 
 /**
  * Mapea el tipo de patrón al tipo de resultado visual
@@ -45,28 +47,13 @@ export const getResultStatus = (prediction) => {
 
 /**
  * Formatea fecha y hora al formato requerido por la UI
- * Preserva la hora exacta del servidor (UTC) sin conversión a zona horaria local
+ * Usa la función centralizada de dateUtils para mantener consistencia
  * 
  * @param {string|Date} dateTime - Fecha a formatear (en formato ISO 8601)
- * @returns {string} Fecha formateada: "YYYY-MM-DD HH:mm"
+ * @returns {string} Fecha formateada: "DD/MM/YYYY HH:mm"
  */
 export const formatDateTime = (dateTime) => {
-  if (!dateTime) return '';
-  
-  const date = new Date(dateTime);
-  
-  if (isNaN(date.getTime())) {
-    return '';
-  }
-  
-  // Usar métodos UTC para obtener la hora exacta del servidor
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const hours = String(date.getUTCHours()).padStart(2, '0');
-  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-  
-  return `${year}-${month}-${day} ${hours}:${minutes}`;
+  return formatearFecha(dateTime);
 };
 
 /**
@@ -191,17 +178,17 @@ export const filterResultsBySearchTerm = (results, searchTerm) => {
     return results;
   }
   
-  const searchLower = searchTerm.toLowerCase();
+  const searchNormalized = searchTerm.trim();
   
   return results.filter(result => {
-    const patientName = result.patientName?.toLowerCase() || '';
+    const patientName = result.patientName || '';
     const cedula = result.cedula || '';
-    const pattern = result.pattern?.toLowerCase() || '';
+    const pattern = result.pattern || '';
     
     return (
-      patientName.includes(searchLower) ||
-      cedula.includes(searchLower) ||
-      pattern.includes(searchLower)
+      includesIgnoringAccents(patientName, searchNormalized) ||
+      cedula.includes(searchNormalized) ||
+      includesIgnoringAccents(pattern, searchNormalized)
     );
   });
 };

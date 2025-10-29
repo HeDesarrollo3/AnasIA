@@ -49,6 +49,24 @@
     transform: none;
   }
 
+  /* Label para campos disabled */
+  .form-input:disabled + .form-label,
+  .form-input[disabled] + .form-label {
+    top: 0.25rem;
+    font-size: 0.75rem;
+    color: #A6A6A6;
+    font-weight: 500;
+    transform: none;
+  }
+
+  /* Estilos para inputs disabled */
+  .form-input:disabled,
+  .form-input[disabled] {
+    background-color: #F5F5F5 !important;
+    cursor: not-allowed !important;
+    color: #A6A6A6 !important;
+  }
+
   /* Label rojo cuando hay error */
   .form-input.border-red-500 + .form-label {
     color: #DC2626;

@@ -41,7 +41,7 @@ const resultsService = {
       const { data } = await axiosClient.get('/results', { params });
       return data;
     } catch (error) {
-      console.error('Error al obtener resultados:', error);
+      // No hacer console.error aquí, el hook maneja el error
       throw error;
     }
   },
@@ -153,6 +153,68 @@ const resultsService = {
       return data;
     } catch (error) {
       console.error(`Error al obtener última corrección del resultado ${resultId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Crea múltiples resultados en batch (para análisis de múltiples imágenes)
+   * 
+   * @param {Object} batchData - Datos del batch de resultados
+   * @param {number} batchData.patientId - ID del paciente
+   * @param {number} batchData.userId - ID del usuario que crea los resultados
+   * @param {Array} batchData.results - Array de resultados individuales
+   * @param {string} batchData.results[].prediction - Predicción (NUCLEAR, MITOTICO, NEGATIVO, CITOPLASMATICO)
+   * @param {number} batchData.results[].confidencePercentage - Porcentaje de confianza (0-100)
+   * @param {string} batchData.results[].status - Estado (PENDING, VERIFIED)
+   * @param {string} batchData.results[].fileName - Nombre del archivo de imagen
+   * @param {string} batchData.results[].imagePath - Ruta de la imagen (opcional)
+   * @param {string} batchData.observations - Observaciones generales (opcional)
+   * @returns {Promise<Object[]>} Array de resultados creados
+   */
+  crearResultadosBatch: async (batchData) => {
+    try {
+      const { data } = await axiosClient.post('/results/batch', batchData);
+      return data;
+    } catch (error) {
+      console.error('Error al crear resultados en batch:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Actualiza solo el estado de un resultado
+   * 
+   * @param {number} resultId - ID del resultado
+   * @param {string} status - Nuevo estado (PENDING, CORRECTED, VERIFIED)
+   * @returns {Promise<Object>} Resultado actualizado
+   */
+  actualizarEstado: async (resultId, status) => {
+    try {
+      const { data } = await axiosClient.patch(`/results/${resultId}`, { status });
+      return data;
+    } catch (error) {
+      console.error(`Error al actualizar estado del resultado ${resultId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Actualiza múltiples resultados a un estado específico
+   * 
+   * @param {number[]} resultIds - Array de IDs de resultados
+   * @param {string} status - Nuevo estado (PENDING, CORRECTED, VERIFIED)
+   * @returns {Promise<Object[]>} Array de resultados actualizados
+   */
+  actualizarEstadosBatch: async (resultIds, status) => {
+    try {
+      const promises = resultIds.map(id => 
+        axiosClient.patch(`/results/${id}`, { status })
+      );
+      const responses = await Promise.all(promises);
+      return responses.map(response => response.data);
+    } catch (error) {
+      console.error('Error al actualizar estados en batch:', error);
       throw error;
     }
   }
