@@ -1,0 +1,556 @@
+/**
+ * Servicio de trazabilidad centralizado
+ * 
+ * Funcionalidades principales:
+ * - Registro unificado de acciones en el sistema
+ * - Detección automática de cambios entre valores antiguos y nuevos
+ * - Soporte para múltiples tipos de entidades (USER, PATIENT, RESULT, CORRECTION)
+ * - Registro de operaciones CRUD con información detallada
+ * 
+ * Métodos principales:
+ * - logCreate(): Registra creación de entidades
+ * - logUpdate(): Registra actualización con detección de campos modificados
+ * - logDelete(): Registra eliminación de entidades
+ * - logAction(): Método genérico para acciones personalizadas
+ * 
+ * Principios aplicados:
+ * - DRY: Código centralizado y reutilizable
+ * - Single Responsibility: Solo maneja trazabilidad
+ * - Open/Closed: Extensible para nuevos tipos de entidad
+ */
+
+import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Repository } from 'typeorm';
+import { Traceability } from '../entities/traceabilities/traceability.entity';
+import { ActivityType, EntityType, ACTIVITY_TYPE_CHOICES, ENTITY_TYPE_CHOICES } from '../entities/traceabilities/traceability.types';
+import { User } from '../entities/users/users.entity';
+import { Patient } from '../entities/patients/patient.entity';
+import { Result } from '../entities/results/result.entity';
+import { TraceabilityListDto } from '../DTOs/traceability/traceability-list.dto';
+import { TraceabilityDetailDto, GeneralInfoDto, UserInfoDto, PatientInfoDto, AffectedUserInfoDto, ResultInfoDto, FieldChangeDto } from '../DTOs/traceability/traceability-detail.dto';
+import { PaginatedResponseDto } from '../DTOs/traceability/pagination-query.dto';
+
+/**
+ * Interfaz para datos de trazabilidad
+ */
+interface TraceabilityData {
+  activityType: ActivityType;
+  entityType: EntityType;
+  entityId: number;
+  userId: number;
+  fieldChanged?: string;
+  previousValue?: string;
+  newValue?: string;
+}
+
+@Injectable()
+export class TraceabilityService {
+  constructor(
+    @Inject('TRACEABILITY_REPOSITORY')
+    private traceabilityRepository: Repository<Traceability>,
+    @Inject('USER_REPOSITORY')
+    private userRepository: Repository<User>,
+    @Inject('PATIENT_REPOSITORY')
+    private patientRepository: Repository<Patient>,
+    @Inject('RESULT_REPOSITORY')
+    private resultRepository: Repository<Result>,
+  ) {}
+
+  /**
+   * Registra una acción de creación
+   * @param entityType - Tipo de entidad (USER, PATIENT, RESULT, CORRECTION)
+   * @param entityId - ID de la entidad creada
+   * @param userId - ID del usuario que realizó la acción
+   * @param entityData - Datos de la entidad creada (opcional, para detalle)
+   */
+  async logCreate(
+    entityType: EntityType,
+    entityId: number,
+    userId: number,
+    entityData?: Record<string, any>,
+  ): Promise<void> {
+    try {
+      const traceabilityEntry = this.traceabilityRepository.create({
+        activityType: ActivityType.CREATE,
+        entityType,
+        entityId,
+        userId,
+        newValue: entityData ? JSON.stringify(this.sanitizeData(entityData)) : undefined,
+      });
+
+      await this.traceabilityRepository.save(traceabilityEntry);
+    } catch (error) {
+      console.error('Error logging create action:', error);
+      // No lanzamos el error para que no afecte la operación principal
+    }
+  }
+
+  /**
+   * Registra una acción de actualización con detección automática de cambios
+   * @param entityType - Tipo de entidad
+   * @param entityId - ID de la entidad actualizada
+   * @param userId - ID del usuario que realizó la acción
+   * @param previousData - Datos anteriores de la entidad
+   * @param newData - Nuevos datos de la entidad
+   */
+  async logUpdate(
+    entityType: EntityType,
+    entityId: number,
+    userId: number,
+    previousData: Record<string, any>,
+    newData: Record<string, any>,
+  ): Promise<void> {
+    try {
+      const changes = this.detectChanges(previousData, newData);
+
+      // Si no hay cambios, no registramos nada
+      if (changes.length === 0) {
+        return;
+      }
+
+      // Registrar cada campo cambiado
+      const traceabilityEntries = changes.map(change =>
+        this.traceabilityRepository.create({
+          activityType: ActivityType.UPDATE,
+          entityType,
+          entityId,
+          userId,
+          fieldChanged: change.field,
+          previousValue: change.oldValue,
+          newValue: change.newValue,
+        }),
+      );
+
+      await this.traceabilityRepository.save(traceabilityEntries);
+    } catch (error) {
+      console.error('Error logging update action:', error);
+      // No lanzamos el error para que no afecte la operación principal
+    }
+  }
+
+  /**
+   * Registra una acción de eliminación
+   * @param entityType - Tipo de entidad
+   * @param entityId - ID de la entidad eliminada
+   * @param userId - ID del usuario que realizó la acción
+   * @param entityData - Datos de la entidad eliminada (opcional)
+   */
+  async logDelete(
+    entityType: EntityType,
+    entityId: number,
+    userId: number,
+    entityData?: Record<string, any>,
+  ): Promise<void> {
+    try {
+      const traceabilityEntry = this.traceabilityRepository.create({
+        activityType: ActivityType.DELETE,
+        entityType,
+        entityId,
+        userId,
+        previousValue: entityData ? JSON.stringify(this.sanitizeData(entityData)) : undefined,
+      });
+
+      await this.traceabilityRepository.save(traceabilityEntry);
+    } catch (error) {
+      console.error('Error logging delete action:', error);
+      // No lanzamos el error para que no afecte la operación principal
+    }
+  }
+
+  /**
+   * Registra una acción personalizada
+   * @param data - Datos completos de trazabilidad
+   */
+  async logAction(data: TraceabilityData): Promise<void> {
+    try {
+      const traceabilityEntry = this.traceabilityRepository.create(data);
+      await this.traceabilityRepository.save(traceabilityEntry);
+    } catch (error) {
+      console.error('Error logging custom action:', error);
+      // No lanzamos el error para que no afecte la operación principal
+    }
+  }
+
+  /**
+   * Detecta cambios entre dos objetos
+   * @param oldData - Datos anteriores
+   * @param newData - Datos nuevos
+   * @returns Array de cambios detectados
+   */
+  private detectChanges(
+    oldData: Record<string, any>,
+    newData: Record<string, any>,
+  ): Array<{ field: string; oldValue: string; newValue: string }> {
+    const changes: Array<{ field: string; oldValue: string; newValue: string }> = [];
+
+    // Obtener todos los campos que están en newData
+    for (const key of Object.keys(newData)) {
+      // Ignorar campos undefined o null en newData (no fueron enviados en la actualización)
+      if (newData[key] === undefined || newData[key] === null) {
+        continue;
+      }
+
+      // Ignorar campos internos y de metadatos
+      if (this.shouldIgnoreField(key)) {
+        continue;
+      }
+
+      const oldValue = oldData[key];
+      const newValue = newData[key];
+
+      // Comparar valores (considerar diferentes tipos)
+      if (!this.areValuesEqual(oldValue, newValue)) {
+        changes.push({
+          field: key,
+          oldValue: this.serializeValue(oldValue),
+          newValue: this.serializeValue(newValue),
+        });
+      }
+    }
+
+    return changes;
+  }
+
+  /**
+   * Determina si un campo debe ser ignorado en el tracking
+   * @param field - Nombre del campo
+   * @returns true si debe ignorarse
+   */
+  private shouldIgnoreField(field: string): boolean {
+    const ignoredFields = [
+      'password',
+      'dateAndHour',
+      'dateJoined',
+      'lastLogin',
+      'correctedDate',
+      'createdAt',
+      'updatedAt',
+    ];
+
+    return ignoredFields.includes(field);
+  }
+
+  /**
+   * Compara dos valores considerando diferentes tipos
+   * @param value1 - Primer valor
+   * @param value2 - Segundo valor
+   * @returns true si son iguales
+   */
+  private areValuesEqual(value1: any, value2: any): boolean {
+    // Si ambos son null o undefined, son iguales
+    if (value1 == null && value2 == null) {
+      return true;
+    }
+
+    // Si uno es null y el otro no, son diferentes
+    if (value1 == null || value2 == null) {
+      return false;
+    }
+
+    // Para fechas, comparar como strings
+    if (value1 instanceof Date && value2 instanceof Date) {
+      return value1.getTime() === value2.getTime();
+    }
+
+    // Para objetos, comparar como JSON
+    if (typeof value1 === 'object' && typeof value2 === 'object') {
+      return JSON.stringify(value1) === JSON.stringify(value2);
+    }
+
+    // Comparación normal
+    return value1 === value2;
+  }
+
+  /**
+   * Serializa un valor a string para almacenamiento
+   * @param value - Valor a serializar
+   * @returns Valor serializado
+   */
+  private serializeValue(value: any): string {
+    if (value == null) {
+      return '';
+    }
+
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+
+    return String(value);
+  }
+
+  /**
+   * Sanitiza datos removiendo campos sensibles
+   * @param data - Datos a sanitizar
+   * @returns Datos sanitizados
+   */
+  private sanitizeData(data: Record<string, any>): Record<string, any> {
+    const sanitized = { ...data };
+
+    // Remover campos sensibles
+    const sensitiveFields = ['password', 'token', 'refreshToken'];
+    sensitiveFields.forEach(field => {
+      if (field in sanitized) {
+        delete sanitized[field];
+      }
+    });
+
+    return sanitized;
+  }
+
+  /**
+   * Obtiene todas las trazabilidades de forma paginada
+   * @param page - Número de página
+   * @param limit - Cantidad de registros por página
+   * @returns Respuesta paginada con lista de trazabilidades
+   */
+  async findAllPaginated(page: number, limit: number): Promise<PaginatedResponseDto<TraceabilityListDto>> {
+    const skip = (page - 1) * limit;
+
+    const [traceabilities, total] = await this.traceabilityRepository.findAndCount({
+      relations: ['user'],
+      order: { dateAndHour: 'DESC' },
+      skip,
+      take: limit,
+    });
+
+    const data = await Promise.all(
+      traceabilities.map(async (trace) => await this.mapToListDto(trace))
+    );
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  /**
+   * Obtiene el detalle completo de una trazabilidad
+   * @param id - ID de la trazabilidad
+   * @returns Detalle completo de la trazabilidad
+   */
+  async findById(id: number): Promise<TraceabilityDetailDto> {
+    const traceability = await this.traceabilityRepository.findOne({
+      where: { traceabilityId: id },
+      relations: ['user'],
+    });
+
+    if (!traceability) {
+      throw new NotFoundException(`Trazabilidad con ID ${id} no encontrada`);
+    }
+
+    return await this.mapToDetailDto(traceability);
+  }
+
+  /**
+   * Mapea una entidad Traceability a TraceabilityListDto
+   * @param trace - Entidad de trazabilidad
+   * @returns DTO de lista
+   */
+  private async mapToListDto(trace: Traceability): Promise<TraceabilityListDto> {
+    const activityTypeLabel = this.getActivityTypeLabel(trace.activityType);
+
+    return {
+      traceabilityId: trace.traceabilityId,
+      userFullName: trace.user?.fullName || 'Usuario desconocido',
+      userPosition: trace.user?.position || 'Sin cargo',
+      dateAndHour: trace.dateAndHour,
+      activityTypeLabel,
+    };
+  }
+
+  /**
+   * Mapea una entidad Traceability a TraceabilityDetailDto
+   * @param trace - Entidad de trazabilidad
+   * @returns DTO de detalle completo
+   */
+  private async mapToDetailDto(trace: Traceability): Promise<TraceabilityDetailDto> {
+    // 1. Información General
+    const generalInfo: GeneralInfoDto = {
+      dateAndHour: trace.dateAndHour,
+      activityType: trace.activityType,
+      activityTypeLabel: this.getActivityTypeLabel(trace.activityType),
+    };
+
+    // 2. Usuario que realizó la actividad
+    const userInfo: UserInfoDto = {
+      userId: trace.user.userId,
+      username: trace.user.username,
+      fullName: trace.user.fullName,
+      position: trace.user.position,
+      email: trace.user.email,
+    };
+
+    // 3. Información de la entidad afectada
+    let patientInfo: PatientInfoDto | undefined;
+    let affectedUserInfo: AffectedUserInfoDto | undefined;
+    let resultInfo: ResultInfoDto | undefined;
+
+    if (trace.entityType === EntityType.PATIENT) {
+      const patient = await this.patientRepository.findOne({
+        where: { patientId: trace.entityId },
+      });
+      if (patient) {
+        patientInfo = {
+          patientId: patient.patientId,
+          fullName: patient.fullName,
+          documentType: patient.documentType,
+          documentNumber: patient.documentNumber,
+        };
+      }
+    } else if (trace.entityType === EntityType.USER) {
+      const user = await this.userRepository.findOne({
+        where: { userId: trace.entityId },
+      });
+      if (user) {
+        affectedUserInfo = {
+          userId: user.userId,
+          username: user.username,
+          fullName: user.fullName,
+          position: user.position,
+          email: user.email,
+        };
+      }
+    } else if (trace.entityType === EntityType.RESULT) {
+      const result = await this.resultRepository.findOne({
+        where: { resultId: trace.entityId },
+      });
+      if (result) {
+        resultInfo = {
+          resultId: result.resultId,
+          prediction: result.prediction,
+          confidencePercentage: Number(result.confidencePercentage),
+          status: result.status,
+          dateAndHour: result.dateAndHour,
+          observations: result.observations,
+        };
+      }
+    }
+
+    // 4. Detalles de la Actividad (cambios de campos)
+    const fieldChanges = await this.getFieldChanges(trace);
+
+    return {
+      traceabilityId: trace.traceabilityId,
+      generalInfo,
+      userInfo,
+      entityType: trace.entityType,
+      entityTypeLabel: this.getEntityTypeLabel(trace.entityType),
+      patientInfo,
+      affectedUserInfo,
+      resultInfo,
+      fieldChanges,
+    };
+  }
+
+  /**
+   * Obtiene los cambios de campos para una trazabilidad
+   * @param trace - Entidad de trazabilidad
+   * @returns Array de cambios de campos
+   */
+  private async getFieldChanges(trace: Traceability): Promise<FieldChangeDto[]> {
+    // Si es una actualización con campo específico
+    if (trace.activityType === ActivityType.UPDATE && trace.fieldChanged) {
+      return [{
+        fieldName: trace.fieldChanged,
+        fieldLabel: this.getFieldLabel(trace.fieldChanged),
+        previousValue: trace.previousValue || '',
+        newValue: trace.newValue || '',
+      }];
+    }
+
+    // Si es una creación, mostrar todos los valores nuevos
+    if (trace.activityType === ActivityType.CREATE && trace.newValue) {
+      try {
+        const data = JSON.parse(trace.newValue);
+        return Object.entries(data).map(([key, value]) => ({
+          fieldName: key,
+          fieldLabel: this.getFieldLabel(key),
+          previousValue: '',
+          newValue: String(value),
+        }));
+      } catch (error) {
+        return [];
+      }
+    }
+
+    // Si es una eliminación, mostrar todos los valores anteriores
+    if (trace.activityType === ActivityType.DELETE && trace.previousValue) {
+      try {
+        const data = JSON.parse(trace.previousValue);
+        return Object.entries(data).map(([key, value]) => ({
+          fieldName: key,
+          fieldLabel: this.getFieldLabel(key),
+          previousValue: String(value),
+          newValue: '',
+        }));
+      } catch (error) {
+        return [];
+      }
+    }
+
+    return [];
+  }
+
+  /**
+   * Obtiene la etiqueta legible del tipo de actividad
+   * @param activityType - Tipo de actividad
+   * @returns Etiqueta en español
+   */
+  private getActivityTypeLabel(activityType: string): string {
+    const choice = ACTIVITY_TYPE_CHOICES.find(c => c.value === activityType);
+    return choice?.label || activityType;
+  }
+
+  /**
+   * Obtiene la etiqueta legible del tipo de entidad
+   * @param entityType - Tipo de entidad
+   * @returns Etiqueta en español
+   */
+  private getEntityTypeLabel(entityType: string): string {
+    const choice = ENTITY_TYPE_CHOICES.find(c => c.value === entityType);
+    return choice?.label || entityType;
+  }
+
+  /**
+   * Obtiene la etiqueta legible de un campo
+   * @param fieldName - Nombre del campo
+   * @returns Etiqueta en español
+   */
+  private getFieldLabel(fieldName: string): string {
+    const labels: Record<string, string> = {
+      // Campos de usuario
+      username: 'Nombre de usuario',
+      fullName: 'Nombre completo',
+      email: 'Correo electrónico',
+      position: 'Cargo',
+      professionalCard: 'Tarjeta profesional',
+      role: 'Rol',
+      isActive: 'Activo',
+      
+      // Campos de paciente
+      documentType: 'Tipo de documento',
+      documentNumber: 'Número de documento',
+      gender: 'Género',
+      birthDate: 'Fecha de nacimiento',
+      phonePrefix: 'Prefijo telefónico',
+      phoneNumber: 'Número de teléfono',
+      
+      // Campos de resultado
+      prediction: 'Predicción',
+      confidencePercentage: 'Porcentaje de confianza',
+      observations: 'Observaciones',
+      status: 'Estado',
+      patientId: 'ID del paciente',
+      userId: 'ID del usuario',
+    };
+
+    return labels[fieldName] || fieldName;
+  }
+}

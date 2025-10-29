@@ -73,7 +73,8 @@ async function createAdminUser() {
     }
 
     // Crear el usuario
-    const newUser = await usersService.create(adminUserData);
+    // Para el usuario admin inicial, usamos ID 0 (sistema) como creador
+    const newUser = await usersService.create(adminUserData, 0);
     
     console.log('✅ Usuario administrador creado exitosamente!');
     console.log(`ID: ${newUser.userId}`);

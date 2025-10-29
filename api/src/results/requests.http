@@ -1,7 +1,6 @@
 ### Variables
 @baseUrl = http://localhost:8001
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE2MjU4ODEsImV4cCI6MTc2MTYyNjc4MX0.TuHePMaS7LqIqyDoCwMSDyNwj1PUI-ZXO1xPA5rlHCc
-### 1. GET - Listar resultados (paginado)
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsInVzZXJuYW1lIjoibHVpc2Fnb256YWxleiIsInJvbGUiOiJFU1RBTkRBUiIsImlhdCI6MTc2MTcxODQwMCwiZXhwIjoxNzYxNzIwODAwfQ.nIsJX8VO_r_63GhX1pkkAXOnAg1RHu_khvCmbMeyiAk
 GET {{baseUrl}}/api/v1/results?page=1&limit=10
 Authorization: Bearer {{token}}
 
@@ -51,20 +50,20 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "prediction": "Mitotico",
-  "confidencePercentage": 100,
+  "prediction": "Nuclear",
+  "confidencePercentage": 98.2,
   "status": "VERIFIED",
-  "patientId": 1,
-  "userId": 1
+  "patientId": 5,
+  "userId": 2
 }
 
 ### 6. PATCH - Actualizar estado del resultado
-PATCH {{baseUrl}}/api/v1/results/3
+PATCH {{baseUrl}}/api/v1/results/2
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "status": "PENDING"
+  "status": "VERIFIED"
 }
 
 

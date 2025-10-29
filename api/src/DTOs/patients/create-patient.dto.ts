@@ -45,7 +45,7 @@ export class CreatePatientDto {
 
   @IsDateString({}, { message: 'La fecha de nacimiento debe tener formato válido (YYYY-MM-DD)' })
   @IsNotEmpty({ message: 'La fecha de nacimiento es obligatoria' })
-  birthDate: Date;
+  birthDate: string;
 
   @Matches(/^\+\d{1,4}$/, { message: 'El prefijo telefónico debe comenzar con + seguido de 1-4 dígitos (ej: +57)' })
   @Length(1, 5, { message: 'El prefijo telefónico debe tener entre 1 y 5 caracteres' })

@@ -53,6 +53,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Request,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from '../DTOs/users/create-user.dto';
@@ -105,8 +106,10 @@ export class UsersController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() createUserDto: CreateUserDto,
+    @Request() req: any,
   ): Promise<UserDetailDto> {
-    return await this.usersService.create(createUserDto);
+    const currentUserId = req.user.userId;
+    return await this.usersService.create(createUserDto, currentUserId);
   }
 
   /**
@@ -117,8 +120,10 @@ export class UsersController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateUserDto: UpdateUserDto,
+    @Request() req: any,
   ): Promise<UserDetailDto> {
-    return await this.usersService.update(id, updateUserDto);
+    const currentUserId = req.user.userId;
+    return await this.usersService.update(id, updateUserDto, currentUserId);
   }
 
   /**
@@ -128,8 +133,10 @@ export class UsersController {
   @Delete(USER_ROUTES.DELETE)
   async remove(
     @Param('id', ParseIntPipe) id: number,
+    @Request() req: any,
   ): Promise<{ mensaje: string }> {
-    await this.usersService.softDelete(id);
+    const currentUserId = req.user.userId;
+    await this.usersService.softDelete(id, currentUserId);
     return { 
       mensaje: 'Usuario desactivado exitosamente'
     };

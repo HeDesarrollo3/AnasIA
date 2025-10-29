@@ -18,7 +18,7 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  ManyToOne,
+  OneToOne,
   JoinColumn,
 } from 'typeorm';
 
@@ -34,7 +34,7 @@ export class Image {
   resultId: number;
 
   // Relaciones
-  @ManyToOne('Result', 'images', { onDelete: 'CASCADE' })
+  @OneToOne('Result', 'image', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'resultId' })
   result: any;
 }

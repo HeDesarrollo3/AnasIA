@@ -34,6 +34,8 @@ import { Repository } from 'typeorm';
 import { User } from '../entities/users/users.entity';
 import { UserRole } from '../entities/users/usuario.types';
 import { PasswordService } from '../auth/password.service';
+import { TraceabilityService } from '../traceability/traceability.service';
+import { EntityType } from '../entities/traceabilities/traceability.types';
 import { CreateUserDto } from '../DTOs/users/create-user.dto';
 import { UpdateUserDto } from '../DTOs/users/update-user.dto';
 import { UserListDto } from '../DTOs/users/user-list.dto';
@@ -52,6 +54,7 @@ export class UsersService {
     @Inject('USER_REPOSITORY')
     private userRepository: Repository<User>,
     private passwordService: PasswordService,
+    private traceabilityService: TraceabilityService,
   ) {}
 
   async findAll(): Promise<User[]> {
@@ -201,7 +204,7 @@ export class UsersService {
     }
   }
 
-  async create(userData: CreateUserDto): Promise<UserDetailDto> {
+  async create(userData: CreateUserDto, createdByUserId: number): Promise<UserDetailDto> {
     try {
       // Check if username already exists
       const existingUserByUsername = await this.findByUsername(userData.username);
@@ -226,6 +229,19 @@ export class UsersService {
 
       const savedUser = await this.userRepository.save(newUser);
 
+      // Registrar trazabilidad
+      await this.traceabilityService.logCreate(
+        EntityType.USER,
+        savedUser.userId,
+        createdByUserId,
+        {
+          username: savedUser.username,
+          fullName: savedUser.fullName,
+          email: savedUser.email,
+          role: savedUser.role,
+        },
+      );
+
       // Retornar DTO sin la contraseña
       return {
         userId: savedUser.userId,
@@ -248,9 +264,18 @@ export class UsersService {
     }
   }
 
-  async update(id: number, updateData: UpdateUserDto): Promise<UserDetailDto> {
+  async update(id: number, updateData: UpdateUserDto, updatedByUserId: number): Promise<UserDetailDto> {
     try {
       const user = await this.findById(id);
+      
+      // Guardar solo los valores anteriores de los campos que se van a actualizar
+      const previousData: Record<string, any> = {};
+      for (const key of Object.keys(updateData)) {
+        // Solo incluir si el campo tiene un valor definido en updateData
+        if (updateData[key] !== undefined && key in user) {
+          previousData[key] = user[key];
+        }
+      }
       
       // Si se está actualizando el email, verificar que no exista
       if (updateData.email && updateData.email !== user.email) {
@@ -264,6 +289,15 @@ export class UsersService {
       Object.assign(user, updateData);
       
       const updatedUser = await this.userRepository.save(user);
+
+      // Registrar trazabilidad (solo registrará campos que realmente cambiaron)
+      await this.traceabilityService.logUpdate(
+        EntityType.USER,
+        updatedUser.userId,
+        updatedByUserId,
+        previousData,
+        updateData,
+      );
 
       // Retornar DTO sin la contraseña
       return {
@@ -287,21 +321,59 @@ export class UsersService {
     }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, deletedByUserId: number): Promise<void> {
     try {
       const user = await this.findById(id);
+      
+      // Guardar datos para trazabilidad antes de eliminar
+      const userData = {
+        username: user.username,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      };
+      
       await this.userRepository.remove(user);
+
+      // Registrar trazabilidad
+      await this.traceabilityService.logDelete(
+        EntityType.USER,
+        id,
+        deletedByUserId,
+        userData,
+      );
     } catch (error) {
       console.error('Error removing user:', error);
       throw error;
     }
   }
 
-  async softDelete(id: number): Promise<User> {
+  async softDelete(id: number, deletedByUserId: number): Promise<User> {
     try {
       const user = await this.findById(id);
+      
+      // Guardar datos para trazabilidad
+      const userData = {
+        username: user.username,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+      };
+      
       user.isActive = false;
-      return await this.userRepository.save(user);
+      const updatedUser = await this.userRepository.save(user);
+
+      // Registrar trazabilidad como soft delete (desactivación)
+      await this.traceabilityService.logUpdate(
+        EntityType.USER,
+        id,
+        deletedByUserId,
+        { isActive: true },
+        { isActive: false },
+      );
+
+      return updatedUser;
     } catch (error) {
       console.error('Error soft deleting user:', error);
       throw error;

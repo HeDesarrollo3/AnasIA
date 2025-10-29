@@ -33,6 +33,9 @@ import { Result } from '../entities/results/result.entity';
 import { Patient } from '../entities/patients/patient.entity';
 import { User } from '../entities/users/users.entity';
 import { CorrectedResult } from '../entities/corrections/corrected-result.entity';
+import { Image } from '../entities/images/image.entity';
+import { TraceabilityService } from '../traceability/traceability.service';
+import { EntityType } from '../entities/traceabilities/traceability.types';
 import { CreateResultDto } from '../DTOs/results/create-result.dto';
 import { UpdateResultDto } from '../DTOs/results/update-result.dto';
 import { ResultListDto } from '../DTOs/results/result-list.dto';
@@ -41,6 +44,7 @@ import { ResultCreatedDto } from '../DTOs/results/result-created.dto';
 import { CreateCorrectionDto } from '../DTOs/results/create-correction.dto';
 import { CorrectionDetailDto } from '../DTOs/results/correction-detail.dto';
 import { PaginatedResponseDto } from '../DTOs/results/pagination-query.dto';
+import { CreateBatchResultsDto } from '../DTOs/results/create-batch-results.dto';
 import { ResultStatus } from '../entities/results/result.types';
 import { UserRole } from '../entities/users/usuario.types';
 
@@ -55,6 +59,9 @@ export class ResultsService {
     private userRepository: Repository<User>,
     @Inject('CORRECTED_RESULT_REPOSITORY')
     private correctedResultRepository: Repository<CorrectedResult>,
+    @Inject('IMAGE_REPOSITORY')
+    private imageRepository: Repository<Image>,
+    private traceabilityService: TraceabilityService,
   ) {}
 
   /**
@@ -252,6 +259,19 @@ export class ResultsService {
         throw new Error('Error al recuperar el resultado creado');
       }
 
+      // Registrar trazabilidad
+      await this.traceabilityService.logCreate(
+        EntityType.RESULT,
+        resultWithTransformedDate.resultId,
+        currentUserId,
+        {
+          prediction: resultWithTransformedDate.prediction,
+          confidencePercentage: resultWithTransformedDate.confidencePercentage,
+          status: resultWithTransformedDate.status,
+          patientId: resultWithTransformedDate.patientId,
+        },
+      );
+
       // Retornar solo los datos del resultado creado
       return {
         resultId: resultWithTransformedDate.resultId,
@@ -266,6 +286,108 @@ export class ResultsService {
         throw error;
       }
       console.error('Error creating result:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Crea múltiples resultados en batch (para análisis de múltiples imágenes)
+   * Cada resultado se asocia a un paciente y puede tener una imagen asociada
+   * Registra trazabilidad para cada resultado creado
+   */
+  async createBatch(
+    createBatchDto: CreateBatchResultsDto,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ): Promise<ResultCreatedDto[]> {
+    try {
+      // Validar que el paciente existe
+      const patient = await this.patientRepository.findOne({
+        where: { patientId: createBatchDto.patientId },
+      });
+
+      if (!patient) {
+        throw new BadRequestException(
+          `El paciente con ID ${createBatchDto.patientId} no existe`
+        );
+      }
+
+      // Validar que el usuario existe
+      const user = await this.userRepository.findOne({
+        where: { userId: createBatchDto.userId },
+      });
+
+      if (!user) {
+        throw new BadRequestException(
+          `El usuario con ID ${createBatchDto.userId} no existe`
+        );
+      }
+
+      const createdResults: ResultCreatedDto[] = [];
+
+      // Crear cada resultado individualmente
+      for (const resultData of createBatchDto.results) {
+        // Crear el resultado
+        const newResult = this.resultRepository.create({
+          prediction: resultData.prediction,
+          confidencePercentage: resultData.confidencePercentage,
+          status: resultData.status,
+          observations: createBatchDto.observations,
+          patientId: createBatchDto.patientId,
+          userId: createBatchDto.userId,
+        });
+
+        const savedResult = await this.resultRepository.save(newResult);
+
+        // Si hay información de imagen, crear el registro de imagen
+        if (resultData.imagePath) {
+          const newImage = this.imageRepository.create({
+            filePath: resultData.imagePath,
+            resultId: savedResult.resultId,
+          });
+          await this.imageRepository.save(newImage);
+        }
+
+        // Obtener el resultado completo de la BD para que se aplique el DateTransformer
+        const resultWithTransformedDate = await this.resultRepository.findOne({
+          where: { resultId: savedResult.resultId },
+        });
+
+        if (!resultWithTransformedDate) {
+          throw new Error('Error al recuperar el resultado creado');
+        }
+
+        // Registrar trazabilidad para cada resultado
+        await this.traceabilityService.logCreate(
+          EntityType.RESULT,
+          resultWithTransformedDate.resultId,
+          currentUserId,
+          {
+            prediction: resultWithTransformedDate.prediction,
+            confidencePercentage: resultWithTransformedDate.confidencePercentage,
+            status: resultWithTransformedDate.status,
+            patientId: resultWithTransformedDate.patientId,
+            fileName: resultData.fileName,
+          },
+        );
+
+        // Agregar al array de resultados creados
+        createdResults.push({
+          resultId: resultWithTransformedDate.resultId,
+          dateAndHour: resultWithTransformedDate.dateAndHour,
+          prediction: resultWithTransformedDate.prediction,
+          confidencePercentage: resultWithTransformedDate.confidencePercentage,
+          observations: resultWithTransformedDate.observations || null,
+          status: resultWithTransformedDate.status,
+        });
+      }
+
+      return createdResults;
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+      console.error('Error creating batch results:', error);
       throw error;
     }
   }
@@ -295,8 +417,26 @@ export class ResultsService {
         throw new ForbiddenException('No tienes permiso para modificar este resultado');
       }
 
+      // Guardar solo los valores anteriores de los campos que se van a actualizar
+      const previousData: Record<string, any> = {};
+      for (const key of Object.keys(updateResultDto)) {
+        // Solo incluir si el campo tiene un valor definido en updateResultDto
+        if (updateResultDto[key] !== undefined && key in result) {
+          previousData[key] = result[key];
+        }
+      }
+
       // Actualizar solo campos permitidos
       await this.resultRepository.update(id, updateResultDto);
+
+      // Registrar trazabilidad (solo registrará campos que realmente cambiaron)
+      await this.traceabilityService.logUpdate(
+        EntityType.RESULT,
+        id,
+        currentUserId!,
+        previousData,
+        updateResultDto,
+      );
 
       // Retornar resultado actualizado con transformación aplicada
       return await this.findByIdDetailed(id, currentUserId, currentUserRole);
@@ -356,6 +496,18 @@ export class ResultsService {
 
       // Actualizar el estado del resultado a CORRECTED
       await this.resultRepository.update(resultId, { status: ResultStatus.CORRECTED });
+
+      // Registrar trazabilidad de la corrección
+      await this.traceabilityService.logCreate(
+        EntityType.CORRECTION,
+        savedCorrection.correctedResultId,
+        currentUserId,
+        {
+          resultId,
+          correctedPrediction: savedCorrection.correctedPrediction,
+          observations: savedCorrection.observations,
+        },
+      );
 
       // Obtener la corrección completa con datos del usuario
       return await this.getCorrectionById(savedCorrection.correctedResultId);

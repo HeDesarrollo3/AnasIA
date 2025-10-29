@@ -1,0 +1,19 @@
+### Variables
+@baseUrl = http://localhost:8001
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE3MTgxNTgsImV4cCI6MTc2MTcyMDU1OH0.LtoBS7OfbDWVe32lmXTltIuw7BDeFZFHBwJOyKqQv8U
+
+### 1. Obtener todas las trazabilidades (paginado - página 1)
+GET {{baseUrl}}/api/v1/traceability
+Authorization: Bearer {{token}}
+
+### 2. Obtener todas las trazabilidades (paginado - página 2, límite 20)
+GET {{baseUrl}}/api/v1/traceability?page=1&limit=10
+Authorization: Bearer {{token}}
+
+### 3. Obtener detalle de una trazabilidad específica
+GET {{baseUrl}}/api/v1/traceability/20
+Authorization: Bearer {{token}}
+
+### 4. Obtener detalle de otra trazabilidad
+GET {{baseUrl}}/api/v1/traceability/5
+Authorization: Bearer {{token}}

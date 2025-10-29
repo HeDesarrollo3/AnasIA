@@ -31,19 +31,21 @@ import {
   OneToOne,
   JoinColumn,
 } from 'typeorm';
-import { ResultStatus } from './result.types';
-import { DateTransformer } from '../../common/transformers/date.transformer';
+import { ResultStatus, PredictionClass } from './result.types';
 
 @Entity('Results')
 export class Result {
   @PrimaryGeneratedColumn()
   resultId: number;
 
-  @CreateDateColumn({ transformer: DateTransformer })
+  @CreateDateColumn()
   dateAndHour: Date;
 
-  @Column({ length: 100 })
-  prediction: string;
+  @Column({
+    type: 'varchar',
+    length: 20,
+  })
+  prediction: PredictionClass;
 
   @Column({ type: 'decimal', precision: 5, scale: 2 })
   confidencePercentage: number;
@@ -73,8 +75,8 @@ export class Result {
   @JoinColumn({ name: 'userId' })
   user: any;
 
-  @OneToMany('Image', 'result')
-  images: any[];
+  @OneToOne('Image', 'result', { nullable: true })
+  image: any;
 
   @OneToMany('CorrectedResult', 'result')
   corrections: any[];

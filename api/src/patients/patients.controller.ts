@@ -15,6 +15,12 @@
  * - Query params: page (default: 1), limit (default: 10)
  * - Retorna: PaginatedResponseDto<PatientListDto>
  * 
+ * GET /api/v1/patients/document?documentType=CC&documentNumber=1234567890
+ * - Busca un paciente por tipo y número de documento
+ * - Query params: documentType (CC|TI|CE|PA|RC), documentNumber (5-20 chars)
+ * - Retorna: PatientDetailDto si existe, 404 si no existe
+ * - Retorna: 400 si los parámetros son inválidos
+ * 
  * GET /api/v1/patients/:id
  * - Obtiene un paciente específico por ID
  * - Retorna: PatientDetailDto (todos los campos)
@@ -51,6 +57,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Request,
 } from '@nestjs/common';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from '../DTOs/patients/create-patient.dto';
@@ -58,6 +65,7 @@ import { UpdatePatientDto } from '../DTOs/patients/update-patient.dto';
 import { PatientListDto } from '../DTOs/patients/patient-list.dto';
 import { PatientDetailDto } from '../DTOs/patients/patient-detail.dto';
 import { PaginatedResponseDto, PaginationQueryDto } from '../DTOs/patients/pagination-query.dto';
+import { SearchByDocumentDto } from '../DTOs/patients/search-by-document.dto';
 import { PassportJwtAuthGuard } from '../auth/guards/passport-jwt.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -85,6 +93,23 @@ export class PatientsController {
   }
 
   /**
+   * GET /api/v1/patients/document?documentType=CC&documentNumber=1234567890
+   * Busca un paciente por tipo y número de documento
+   * 
+   * IMPORTANTE: Este endpoint debe estar ANTES de GET_BY_ID
+   * para evitar que "document" se interprete como un ID
+   */
+  @Get(PATIENT_ROUTES.GET_BY_DOCUMENT)
+  async findByDocument(
+    @Query() searchDto: SearchByDocumentDto,
+  ): Promise<PatientDetailDto> {
+    return await this.patientsService.findByDocumentDetailed(
+      searchDto.documentType,
+      searchDto.documentNumber,
+    );
+  }
+
+  /**
    * GET /api/v1/patients/:id
    * Obtiene un paciente específico
    */
@@ -103,8 +128,10 @@ export class PatientsController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() createPatientDto: CreatePatientDto,
+    @Request() req: any,
   ): Promise<PatientDetailDto> {
-    return await this.patientsService.create(createPatientDto);
+    const currentUserId = req.user.userId;
+    return await this.patientsService.create(createPatientDto, currentUserId);
   }
 
   /**
@@ -115,8 +142,10 @@ export class PatientsController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updatePatientDto: UpdatePatientDto,
+    @Request() req: any,
   ): Promise<PatientDetailDto> {
-    return await this.patientsService.update(id, updatePatientDto);
+    const currentUserId = req.user.userId;
+    return await this.patientsService.update(id, updatePatientDto, currentUserId);
   }
 
   /**
@@ -126,8 +155,10 @@ export class PatientsController {
   @Delete(PATIENT_ROUTES.DELETE)
   async remove(
     @Param('id', ParseIntPipe) id: number,
+    @Request() req: any,
   ): Promise<{ mensaje: string }> {
-    await this.patientsService.remove(id);
+    const currentUserId = req.user.userId;
+    await this.patientsService.remove(id, currentUserId);
     return { 
       mensaje: 'Paciente eliminado exitosamente'
     };

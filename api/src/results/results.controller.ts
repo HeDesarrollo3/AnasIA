@@ -57,6 +57,7 @@ import { ResultsService } from './results.service';
 import { CreateResultDto } from '../DTOs/results/create-result.dto';
 import { UpdateResultDto } from '../DTOs/results/update-result.dto';
 import { CreateCorrectionDto } from '../DTOs/results/create-correction.dto';
+import { CreateBatchResultsDto } from '../DTOs/results/create-batch-results.dto';
 import { ResultListDto } from '../DTOs/results/result-list.dto';
 import { ResultDetailDto } from '../DTOs/results/result-detail.dto';
 import { ResultCreatedDto } from '../DTOs/results/result-created.dto';
@@ -127,6 +128,22 @@ export class ResultsController {
     const currentUserRole = request.user.role;
     
     return await this.resultsService.create(createResultDto, currentUserId, currentUserRole);
+  }
+
+  /**
+   * POST /api/v1/results/batch
+   * Crea múltiples resultados en batch
+   */
+  @Post(RESULT_ROUTES.CREATE_BATCH)
+  @HttpCode(HttpStatus.CREATED)
+  async createBatch(
+    @Body() createBatchDto: CreateBatchResultsDto,
+    @Request() request,
+  ): Promise<ResultCreatedDto[]> {
+    const currentUserId = request.user.userId;
+    const currentUserRole = request.user.role;
+    
+    return await this.resultsService.createBatch(createBatchDto, currentUserId, currentUserRole);
   }
 
   /**

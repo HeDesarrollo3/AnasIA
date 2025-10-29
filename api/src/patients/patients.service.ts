@@ -22,6 +22,8 @@
 import { Injectable, Inject, NotFoundException, ConflictException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { Patient } from '../entities/patients/patient.entity';
+import { TraceabilityService } from '../traceability/traceability.service';
+import { EntityType } from '../entities/traceabilities/traceability.types';
 import { CreatePatientDto } from '../DTOs/patients/create-patient.dto';
 import { UpdatePatientDto } from '../DTOs/patients/update-patient.dto';
 import { PatientListDto } from '../DTOs/patients/patient-list.dto';
@@ -33,6 +35,7 @@ export class PatientsService {
   constructor(
     @Inject('PATIENT_REPOSITORY')
     private patientRepository: Repository<Patient>,
+    private traceabilityService: TraceabilityService,
   ) {}
 
   /**
@@ -162,9 +165,43 @@ export class PatientsService {
   }
 
   /**
+   * Busca un paciente por tipo y número de documento y retorna el DTO detallado
+   * Lanza NotFoundException si no existe
+   */
+  async findByDocumentDetailed(documentType: string, documentNumber: string): Promise<PatientDetailDto> {
+    try {
+      const patient = await this.findByDocument(documentType, documentNumber);
+      
+      if (!patient) {
+        throw new NotFoundException(
+          `Paciente con documento ${documentType} ${documentNumber} no encontrado`
+        );
+      }
+      
+      return {
+        patientId: patient.patientId,
+        fullName: patient.fullName,
+        documentType: patient.documentType,
+        documentNumber: patient.documentNumber,
+        gender: patient.gender,
+        birthDate: patient.birthDate,
+        phonePrefix: patient.phonePrefix,
+        phoneNumber: patient.phoneNumber,
+        email: patient.email,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      console.error('Error finding patient by document:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Crea un nuevo paciente
    */
-  async create(createPatientDto: CreatePatientDto): Promise<PatientDetailDto> {
+  async create(createPatientDto: CreatePatientDto, createdByUserId: number): Promise<PatientDetailDto> {
     try {
       // Validar unicidad de documento
       const existingPatient = await this.findByDocument(
@@ -181,6 +218,19 @@ export class PatientsService {
       // Crear nuevo paciente
       const newPatient = this.patientRepository.create(createPatientDto);
       const savedPatient = await this.patientRepository.save(newPatient);
+
+      // Registrar trazabilidad
+      await this.traceabilityService.logCreate(
+        EntityType.PATIENT,
+        savedPatient.patientId,
+        createdByUserId,
+        {
+          fullName: savedPatient.fullName,
+          documentType: savedPatient.documentType,
+          documentNumber: savedPatient.documentNumber,
+          email: savedPatient.email,
+        },
+      );
 
       return {
         patientId: savedPatient.patientId,
@@ -205,10 +255,19 @@ export class PatientsService {
   /**
    * Actualiza parcialmente un paciente
    */
-  async update(id: number, updatePatientDto: UpdatePatientDto): Promise<PatientDetailDto> {
+  async update(id: number, updatePatientDto: UpdatePatientDto, updatedByUserId: number): Promise<PatientDetailDto> {
     try {
       // Verificar que el paciente existe
       const patient = await this.findById(id);
+
+      // Guardar solo los valores anteriores de los campos que se van a actualizar
+      const previousData: Record<string, any> = {};
+      for (const key of Object.keys(updatePatientDto)) {
+        // Solo incluir si el campo tiene un valor definido en updatePatientDto
+        if (updatePatientDto[key] !== undefined && key in patient) {
+          previousData[key] = patient[key];
+        }
+      }
 
       // Si se actualiza el documento, validar unicidad
       if (updatePatientDto.documentType || updatePatientDto.documentNumber) {
@@ -230,6 +289,15 @@ export class PatientsService {
       // Actualizar paciente
       await this.patientRepository.update(id, updatePatientDto);
       
+      // Registrar trazabilidad (solo registrará campos que realmente cambiaron)
+      await this.traceabilityService.logUpdate(
+        EntityType.PATIENT,
+        id,
+        updatedByUserId,
+        previousData,
+        updatePatientDto,
+      );
+
       // Obtener y retornar paciente actualizado
       return await this.findByIdDetailed(id);
     } catch (error) {
@@ -244,13 +312,29 @@ export class PatientsService {
   /**
    * Elimina un paciente físicamente
    */
-  async remove(id: number): Promise<void> {
+  async remove(id: number, deletedByUserId: number): Promise<void> {
     try {
       // Verificar que el paciente existe
-      await this.findById(id);
+      const patient = await this.findById(id);
+
+      // Guardar datos para trazabilidad antes de eliminar
+      const patientData = {
+        fullName: patient.fullName,
+        documentType: patient.documentType,
+        documentNumber: patient.documentNumber,
+        email: patient.email,
+      };
 
       // Eliminar paciente
       await this.patientRepository.delete(id);
+
+      // Registrar trazabilidad
+      await this.traceabilityService.logDelete(
+        EntityType.PATIENT,
+        id,
+        deletedByUserId,
+        patientData,
+      );
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;

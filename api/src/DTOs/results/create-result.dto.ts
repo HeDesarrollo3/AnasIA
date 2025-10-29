@@ -24,13 +24,12 @@
  */
 
 import { IsString, IsNotEmpty, IsEnum, IsNumber, IsInt, Min, Max, IsOptional, Length } from 'class-validator';
-import { ResultStatus } from '../../entities/results/result.types';
+import { ResultStatus, PredictionClass } from '../../entities/results/result.types';
 
 export class CreateResultDto {
-  @Length(1, 100, { message: 'La predicción debe tener entre 1 y 100 caracteres' })
-  @IsString({ message: 'La predicción debe ser un texto' })
+  @IsEnum(PredictionClass, { message: 'Predicción inválida. Debe ser: NUCLEAR, MITOTICO, NEGATIVO o CITOPLASMATICO' })
   @IsNotEmpty({ message: 'La predicción es obligatoria' })
-  prediction: string;
+  prediction: PredictionClass;
 
   @Max(100, { message: 'El porcentaje de confianza no puede ser mayor a 100' })
   @Min(0, { message: 'El porcentaje de confianza no puede ser menor a 0' })

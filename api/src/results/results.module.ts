@@ -4,6 +4,7 @@
  * Funcionalidades:
  * - Configura todos los servicios relacionados con resultados y correcciones
  * - Importa el módulo de base de datos para acceso a datos
+ * - Importa el módulo de trazabilidad para registro de acciones
  * - Importa repositorios de pacientes, usuarios y correcciones
  * - Exporta ResultsService para uso en otros módulos
  * 
@@ -12,26 +13,30 @@
  * 
  * Dependencias:
  * - DatabaseModule: Conexión a base de datos
+ * - TraceabilityModule: Registro de acciones
  * - Patient, User, CorrectedResult repositories: Validaciones y relaciones
  */
 
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module';
+import { TraceabilityModule } from '../traceability/traceability.module';
 import { resultProviders } from '../entities/results/result.providers';
 import { patientProviders } from '../entities/patients/patient.providers';
 import { userProviders } from '../entities/users/users.providers';
 import { correctedResultProviders } from '../entities/corrections/corrected-result.providers';
+import { imageProviders } from '../entities/images/image.providers';
 import { ResultsController } from './results.controller';
 import { ResultsService } from './results.service';
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, TraceabilityModule],
   controllers: [ResultsController],
   providers: [
     ...resultProviders,
     ...patientProviders,
     ...userProviders,
     ...correctedResultProviders,
+    ...imageProviders,
     ResultsService,
   ],
   exports: [ResultsService]

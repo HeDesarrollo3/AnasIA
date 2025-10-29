@@ -1,6 +1,6 @@
 ### Variables
 @baseUrl = http://localhost:8001
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE1MjE5MzcsImV4cCI6MTc2MTUyMjgzN30.8RLQZtu4_FYj-cC_9slL13tGe2v5QhoKv4uhQHvNM2g
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE3MTgxNTgsImV4cCI6MTc2MTcyMDU1OH0.LtoBS7OfbDWVe32lmXTltIuw7BDeFZFHBwJOyKqQv8U
 
 ### 1. GET - Listar usuarios (paginado)
 GET {{baseUrl}}/api/v1/users?page=1&limit=10
@@ -16,12 +16,12 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "username": "luisagonzalez",
-  "fullName": "Luisa Fernanda González",
-  "email": "lgonzalez@unab.edu.co",
-  "password": "Luisa12345678",
-  "position": "Bacterióloga Especialista",
-  "professionalCard": "TP-789012",
+  "username": "erasmoecheverria",
+  "fullName": "Erasmo Echeverría",
+  "email": "eecheverria@unab.edu.co",
+  "password": "Erasmo12345678",
+  "position": "Bacteriólogo Especialista",
+  "professionalCard": "TP-558754",
   "role": "ESTANDAR"
 }
 
@@ -45,8 +45,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "professionalCard": "TP-789017",
-  "position": "Bacterióloga Jefe"
+  "professionalCard": "TP-754124"
 }
 
 ### 6. PATCH - Actualizar solo un campo

@@ -17,9 +17,10 @@
  * - JwtStrategy: Validación de tokens JWT en rutas protegidas
  * 
  * Configuración JWT:
- * - Secret configurable desde variables de entorno
- * - Tokens de acceso: 15 minutos de duración
- * - Tokens de refresh: 7 días de duración
+ * - Secret configurable desde variables de entorno (JWT_SECRET)
+ * - Tiempos de expiración configurables:
+ *   · JWT_ACCESS_EXPIRATION: Token de acceso (default: 15m)
+ *   · JWT_REFRESH_EXPIRATION: Token de refresh (default: 7d)
  * 
  * Exportaciones:
  * - TokenBlacklistService: Para uso en otros módulos

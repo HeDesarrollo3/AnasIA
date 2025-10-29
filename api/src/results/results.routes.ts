@@ -14,6 +14,7 @@ export const RESULT_ROUTES = {
   GET_ALL: '',                              // GET /api/v1/results
   GET_BY_ID: ':id',                         // GET /api/v1/results/:id
   CREATE: '',                               // POST /api/v1/results
+  CREATE_BATCH: 'batch',                    // POST /api/v1/results/batch
   UPDATE: ':id',                            // PATCH /api/v1/results/:id
   
   // Rutas de correcciones

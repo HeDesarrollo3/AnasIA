@@ -58,7 +58,6 @@ import {
   OneToMany,
 } from 'typeorm';
 import { UserRole } from './usuario.types';
-import { DateTransformer } from '../../common/transformers/date.transformer';
 
 @Entity('Users')
 export class User {
@@ -94,10 +93,10 @@ export class User {
   @Column({ default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ transformer: DateTransformer })
+  @CreateDateColumn()
   dateJoined: Date;
 
-  @Column({ nullable: true, transformer: DateTransformer })
+  @Column({ nullable: true, type: 'datetime' })
   lastLogin?: Date;
 
   // Relaciones

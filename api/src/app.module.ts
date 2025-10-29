@@ -7,18 +7,22 @@
  * - Establece la arquitectura modular de la aplicación
  * 
  * Módulos incluidos:
- * - UsersModule: Gestión de usuarios
- * - AuthModule: Autenticación y autorización
  * - DatabaseModule: Conexión a base de datos
+ * - TraceabilityModule: Registro de trazabilidad de acciones
+ * - UsersModule: Gestión de usuarios
+ * - PatientsModule: Gestión de pacientes
+ * - ResultsModule: Gestión de resultados y correcciones
+ * - AuthModule: Autenticación y autorización
  */
 
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { UsersModule } from './users/users.module';
-import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
+import { TraceabilityModule } from './traceability/traceability.module';
+import { UsersModule } from './users/users.module';
 import { PatientsModule } from './patients/patients.module';
 import { ResultsModule } from './results/results.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -26,9 +30,12 @@ import { ResultsModule } from './results/results.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
-    UsersModule, 
-    AuthModule, 
-    DatabaseModule, PatientsModule, ResultsModule
+    DatabaseModule,
+    TraceabilityModule,
+    UsersModule,
+    PatientsModule,
+    ResultsModule,
+    AuthModule,
   ],
   controllers: [],
   providers: [],

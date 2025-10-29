@@ -6,7 +6,7 @@
  * Campos principales:
  * - traceabilityId: Clave primaria autoincremental
  * - dateAndHour: Fecha y hora de la actividad
- * - activityType: Tipo de actividad realizada
+ * - activityType: Tipo de actividad realizada (CREATE, UPDATE, DELETE)
  * - entityType: Tipo de entidad afectada (USER, PATIENT, RESULT, CORRECTION)
  * - entityId: ID de la entidad afectada
  * - userId: ID del usuario que realizó la actividad
@@ -26,7 +26,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { EntityType } from './traceability.types';
+import { ActivityType, EntityType } from './traceability.types';
 
 @Entity('Traceabilities')
 export class Traceability {
@@ -36,8 +36,11 @@ export class Traceability {
   @CreateDateColumn()
   dateAndHour: Date;
 
-  @Column({ length: 50 })
-  activityType: string;
+  @Column({
+    type: 'varchar',
+    length: 50,
+  })
+  activityType: ActivityType;
 
   @Column({
     type: 'varchar',

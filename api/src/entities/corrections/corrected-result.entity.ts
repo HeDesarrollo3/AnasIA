@@ -24,20 +24,23 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { DateTransformer } from '../../common/transformers/date.transformer';
+import { PredictionClass } from '../results/result.types';
 
 @Entity('CorrectedResults')
 export class CorrectedResult {
   @PrimaryGeneratedColumn()
   correctedResultId: number;
 
-  @Column({ length: 100 })
-  correctedPrediction: string;
+  @Column({
+    type: 'varchar',
+    length: 20,
+  })
+  correctedPrediction: PredictionClass;
 
   @Column({ type: 'text', nullable: true })
   observations?: string;
 
-  @CreateDateColumn({ transformer: DateTransformer })
+  @CreateDateColumn()
   correctedDate: Date;
 
   @Column()

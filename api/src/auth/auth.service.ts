@@ -20,6 +20,11 @@
  * - Verificación de usuario activo en renovación
  * - Manejo de tokens expirados e inválidos
  * 
+ * Configuración de tokens:
+ * - Tiempos de expiración configurables vía variables de entorno
+ * - JWT_ACCESS_EXPIRATION: Duración del token de acceso (default: 15m)
+ * - JWT_REFRESH_EXPIRATION: Duración del token de refresh (default: 7d)
+ * 
  * Tipos definidos:
  * - AuthInput: Credenciales de entrada
  * - SignInData: Datos del usuario autenticado
@@ -27,6 +32,7 @@
  */
 
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt'
 import { PasswordService } from './password.service';
@@ -45,6 +51,7 @@ export class AuthService {
         private jwtService: JwtService,
         private passwordService: PasswordService,
         private tokenBlacklistService: TokenBlacklistService,
+        private configService: ConfigService,
     
     ){}
 
@@ -93,15 +100,19 @@ export class AuthService {
             role: user.role,
         };
 
+        // Obtener tiempos de expiración desde variables de entorno
+        const accessExpiration = this.configService.get<string>('JWT_ACCESS_EXPIRATION') || '15m';
+        const refreshExpiration = this.configService.get<string>('JWT_REFRESH_EXPIRATION') || '7d';
+
         // Generar token de acceso (corta duración)
         const accessToken = await this.jwtService.signAsync(tokenPayLoad, {
-            expiresIn: '15m' // Token de acceso expira en 15 minutos
+            expiresIn: accessExpiration
         });
 
         // Generar token de refresco (larga duración)
         const refreshToken = await this.jwtService.signAsync(
             { ...tokenPayLoad, type: 'refresh' },
-            { expiresIn: '7d' } // Token de refresco expira en 7 días
+            { expiresIn: refreshExpiration }
         );
 
         return { 
@@ -132,6 +143,9 @@ export class AuthService {
                 throw new UnauthorizedException('Usuario no encontrado o inactivo');
             }
 
+            // Obtener tiempo de expiración desde variables de entorno
+            const accessExpiration = this.configService.get<string>('JWT_ACCESS_EXPIRATION') || '15m';
+
             // Generar nuevo token de acceso
             const newTokenPayload = {
                 sub: user.userId,
@@ -140,14 +154,18 @@ export class AuthService {
             };
 
             const newAccessToken = await this.jwtService.signAsync(newTokenPayload, {
-                expiresIn: '15m'
+                expiresIn: accessExpiration
             });
 
             return { access: newAccessToken };
 
         } catch (error) {
-            if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
-                throw new UnauthorizedException('Token de refresco inválido o expirado');
+            // Diferenciar entre token expirado y token inválido
+            if (error.name === 'TokenExpiredError') {
+                throw new UnauthorizedException('Token de refresco expirado');
+            }
+            if (error.name === 'JsonWebTokenError') {
+                throw new UnauthorizedException('Token de refresco inválido');
             }
             throw error;
         }

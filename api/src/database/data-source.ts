@@ -29,6 +29,6 @@ export const AppDataSource = new DataSource({
   options: {
     encrypt: false,
     trustServerCertificate: true,
-    useUTC: false, // Usar hora local del servidor
+    useUTC: false, // Usar UTC para consistencia
   },
 });

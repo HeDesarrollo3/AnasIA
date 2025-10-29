@@ -1,7 +1,6 @@
 ### Variables
 @baseUrl = http://localhost:8001
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE2MTU0ODksImV4cCI6MTc2MTYxNjM4OX0.8kAiK1S-98RX7EAGvtyyJjB_haaJl4e3hasOBXHRZ0I
-
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE3MTgxNTgsImV4cCI6MTc2MTcyMDU1OH0.LtoBS7OfbDWVe32lmXTltIuw7BDeFZFHBwJOyKqQv8U
 ### 1. GET - Listar pacientes (paginado)
 GET {{baseUrl}}/api/v1/patients?page=1&limit=10
 Authorization: Bearer {{token}}
@@ -16,14 +15,14 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "fullName": "Juan Pérez García",
+  "fullName": "Carlos Jose Andrade",
   "documentType": "CC",
-  "documentNumber": "1234567890",
+  "documentNumber": "1245789663",
   "gender": "M",
-  "birthDate": "1990-05-15",
+  "birthDate": "2002-11-12",
   "phonePrefix": "+57",
-  "phoneNumber": "3001234567",
-  "email": "juan.perez@gmail.com"
+  "phoneNumber": "3042154213",
+  "email": "carlosandrade@gmail.com"
 }
 
 ### 4. POST - Crear paciente sin email (opcional)
@@ -42,13 +41,13 @@ Content-Type: application/json
 }
 
 ### 5. PATCH - Actualizar paciente (parcial)
-PATCH {{baseUrl}}/api/v1/patients/1
+PATCH {{baseUrl}}/api/v1/patients/4
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "phoneNumber": "3001111111",
-  "email": "nuevo.email@email.com"
+  "phoneNumber": "3078542545",
+  "email": "actualizado@email.com"
 }
 
 ### 6. PATCH - Actualizar solo un campo
