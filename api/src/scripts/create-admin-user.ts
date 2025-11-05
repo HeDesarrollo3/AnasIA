@@ -13,7 +13,6 @@
  * - Contraseña: Hola12345678 (será hasheada automáticamente)
  * - Rol: ADMIN (con permisos completos)
  * - Nombre completo: Maria Andrea Pongutá Rico
- * - Cargo: Administradora del Sistema
  * - Tarjeta profesional: 1005363326
  * 
  * Características:
@@ -53,7 +52,6 @@ async function createAdminUser() {
       email: 'marian20@unab.edu.co',
       password: 'Hola12345678', // Esta contraseña será hasheada automáticamente
       fullName: 'Maria Andrea Pongutá Rico',
-      position: 'Administradora del Sistema',
       professionalCard: '1005363326',
       role: UserRole.ADMIN,
       isActive: true,
@@ -81,7 +79,6 @@ async function createAdminUser() {
     console.log(`Username: ${newUser.username}`);
     console.log(`Email: ${newUser.email}`);
     console.log(`Nombre completo: ${newUser.fullName}`);
-    console.log(`Cargo: ${newUser.position}`);
     console.log(`Tarjeta profesional: ${newUser.professionalCard}`);
     console.log(`Role: ${newUser.role}`);
     console.log(`Activo: ${newUser.isActive}`);

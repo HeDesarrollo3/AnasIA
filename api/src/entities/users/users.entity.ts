@@ -36,7 +36,6 @@
  * - password: Contraseña hasheada
  * - fullName: Nombre completo del usuario
  * - email: Correo único
- * - position: Cargo o posición (obligatorio)
  * - professionalCard: Tarjeta profesional (obligatorio)
  * - role: Rol del usuario (ADMIN, ESTANDAR)
  * - isActive: Estado activo/inactivo
@@ -76,9 +75,6 @@ export class User {
 
   @Column({ unique: true, length: 50 })
   email: string;
-
-  @Column({ length: 100 })
-  position: string;
 
   @Column({ length: 50 })
   professionalCard: string;

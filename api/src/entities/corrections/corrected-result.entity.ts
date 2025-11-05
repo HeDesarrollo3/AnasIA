@@ -24,7 +24,6 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { PredictionClass } from '../results/result.types';
 
 @Entity('CorrectedResults')
 export class CorrectedResult {
@@ -33,9 +32,9 @@ export class CorrectedResult {
 
   @Column({
     type: 'varchar',
-    length: 20,
+    length: 100,
   })
-  correctedPrediction: PredictionClass;
+  correctedPrediction: string;
 
   @Column({ type: 'text', nullable: true })
   observations?: string;

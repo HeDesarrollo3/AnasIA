@@ -137,16 +137,14 @@ export class ResultsController {
   @Post(RESULT_ROUTES.CREATE_BATCH)
   @HttpCode(HttpStatus.CREATED)
   async createBatch(
-    @Body() createBatchDto: CreateBatchResultsDto,
-    @Request() request,
-  ): Promise<ResultCreatedDto[]> {
-    const currentUserId = request.user.userId;
-    const currentUserRole = request.user.role;
-    
-    return await this.resultsService.createBatch(createBatchDto, currentUserId, currentUserRole);
-  }
-
-  /**
+  @Body() createBatchDto: CreateBatchResultsDto,
+  @Request() request,
+): Promise<ResultCreatedDto> {
+  const currentUserId = request.user.userId;
+  const currentUserRole = request.user.role;
+  
+  return await this.resultsService.createBatch(createBatchDto, currentUserId, currentUserRole);
+}  /**
    * PATCH /api/v1/results/:id
    * Actualiza parcialmente un resultado
    */

@@ -33,7 +33,7 @@ import { Result } from '../entities/results/result.entity';
 import { Patient } from '../entities/patients/patient.entity';
 import { User } from '../entities/users/users.entity';
 import { CorrectedResult } from '../entities/corrections/corrected-result.entity';
-import { Image } from '../entities/images/image.entity';
+import { Prediction } from '../entities/predictions/prediction.entity';
 import { TraceabilityService } from '../traceability/traceability.service';
 import { EntityType } from '../entities/traceabilities/traceability.types';
 import { CreateResultDto } from '../DTOs/results/create-result.dto';
@@ -59,8 +59,8 @@ export class ResultsService {
     private userRepository: Repository<User>,
     @Inject('CORRECTED_RESULT_REPOSITORY')
     private correctedResultRepository: Repository<CorrectedResult>,
-    @Inject('IMAGE_REPOSITORY')
-    private imageRepository: Repository<Image>,
+    @Inject('PREDICTION_REPOSITORY')
+    private predictionRepository: Repository<Prediction>,
     private traceabilityService: TraceabilityService,
   ) {}
 
@@ -81,29 +81,51 @@ export class ResultsService {
       const itemsPerPage = Math.min(Math.max(1, limit), 100);
       const skip = (currentPage - 1) * itemsPerPage;
 
-      // Construir query con filtros
-      const queryBuilder = this.resultRepository
-        .createQueryBuilder('result')
-        .leftJoinAndSelect('result.patient', 'patient')
-        .select([
-          'result.resultId',
-          'result.dateAndHour',
-          'result.prediction',
-          'result.confidencePercentage',
-          'result.status',
-          'patient.patientId',
-          'patient.fullName',
-          'patient.documentType',
-          'patient.documentNumber',
-        ]);
+    // Construir query con filtros
+    const queryBuilder = this.resultRepository
+      .createQueryBuilder('result')
+      .leftJoinAndSelect('result.patient', 'patient')
+      .leftJoinAndSelect('result.user', 'user')
+      .leftJoin('result.predictions', 'predictions')
+      .select([
+        'result.resultId',
+        'result.dateAndHour',
+        'result.status',
+        'patient.patientId',
+        'patient.fullName',
+        'patient.documentType',
+        'patient.documentNumber',
+        'patient.email',
+        'patient.phoneNumber',
+        'patient.phonePrefix',
+        'user.userId',
+        'user.fullName',
+        'user.username',
+      ])
+      .addSelect('COUNT(predictions.predictionId)', 'predictionsCount')
+      .groupBy('result.resultId')
+      .addGroupBy('result.dateAndHour')
+      .addGroupBy('result.status')
+      .addGroupBy('patient.patientId')
+      .addGroupBy('patient.fullName')
+      .addGroupBy('patient.documentType')
+      .addGroupBy('patient.documentNumber')
+      .addGroupBy('patient.email')
+      .addGroupBy('patient.phoneNumber')
+      .addGroupBy('patient.phonePrefix')
+      .addGroupBy('user.userId')
+      .addGroupBy('user.fullName')
+      .addGroupBy('user.username');
 
       // Filtrar por status si se proporciona
       if (status) {
         queryBuilder.where('result.status = :status', { status });
       }
 
-      // Restricción por rol: ESTANDAR solo ve sus resultados
-      if (currentUserRole === UserRole.ESTANDAR) {
+      // Restricción por rol:
+      // - Para resultados PENDING, TODOS los usuarios ven TODOS los resultados
+      // - Para otros estados, ESTANDAR solo ve sus propios resultados
+      if (currentUserRole === UserRole.ESTANDAR && status !== ResultStatus.PENDING) {
         if (status) {
           queryBuilder.andWhere('result.userId = :userId', { userId: currentUserId });
         } else {
@@ -124,15 +146,22 @@ export class ResultsService {
       const data: ResultListDto[] = results.map(result => ({
         resultId: result.resultId,
         dateAndHour: result.dateAndHour,
-        prediction: result.prediction,
-        confidencePercentage: result.confidencePercentage,
         status: result.status,
         patient: {
           patientId: result.patient.patientId,
           fullName: result.patient.fullName,
           documentType: result.patient.documentType,
           documentNumber: result.patient.documentNumber,
+          email: result.patient.email,
+          phoneNumber: result.patient.phoneNumber,
+          phonePrefix: result.patient.phonePrefix,
         },
+        user: {
+          userId: result.user.userId,
+          fullName: result.user.fullName,
+          username: result.user.username,
+        },
+        predictionsCount: result.predictions?.length || 0,
       }));
 
       return {
@@ -162,6 +191,7 @@ export class ResultsService {
         .createQueryBuilder('result')
         .leftJoinAndSelect('result.patient', 'patient')
         .leftJoinAndSelect('result.user', 'user')
+        .leftJoinAndSelect('result.predictions', 'predictions')
         .where('result.resultId = :id', { id })
         .getOne();
 
@@ -174,16 +204,12 @@ export class ResultsService {
         throw new ForbiddenException('No tienes permiso para acceder a este resultado');
       }
 
-      // Mapear a DTO y excluir patientId y userId (ya están en los objetos anidados)
+      // Mapear a DTO
       const detailData = {
         resultId: result.resultId,
         dateAndHour: result.dateAndHour,
-        prediction: result.prediction,
-        confidencePercentage: result.confidencePercentage,
         observations: result.observations,
         status: result.status,
-        patientId: result.patientId,
-        userId: result.userId,
         patient: {
           patientId: result.patient.patientId,
           fullName: result.patient.fullName,
@@ -200,6 +226,7 @@ export class ResultsService {
           fullName: result.user.fullName,
           position: result.user.position,
         },
+        predictions: result.predictions || [],
       };
 
       // Usar class-transformer para aplicar decoradores @Exclude
@@ -214,9 +241,9 @@ export class ResultsService {
   }
 
   /**
-   * Crea un nuevo resultado
+   * Crea un nuevo resultado (sin predicciones)
    * Valida existencia de paciente y usuario
-   * Retorna solo los datos del resultado creado (sin relaciones anidadas)
+   * Nota: Para crear resultados con predicciones, usar createBatch
    */
   async create(
     createResultDto: CreateResultDto,
@@ -250,7 +277,7 @@ export class ResultsService {
       const newResult = this.resultRepository.create(createResultDto);
       const savedResult = await this.resultRepository.save(newResult);
 
-      // Obtener el resultado completo de la BD para que se aplique el DateTransformer
+      // Obtener el resultado completo de la BD
       const resultWithTransformedDate = await this.resultRepository.findOne({
         where: { resultId: savedResult.resultId },
       });
@@ -259,16 +286,24 @@ export class ResultsService {
         throw new Error('Error al recuperar el resultado creado');
       }
 
-      // Registrar trazabilidad
+      // Registrar trazabilidad con información completa del resultado y paciente
       await this.traceabilityService.logCreate(
         EntityType.RESULT,
         resultWithTransformedDate.resultId,
         currentUserId,
         {
-          prediction: resultWithTransformedDate.prediction,
-          confidencePercentage: resultWithTransformedDate.confidencePercentage,
           status: resultWithTransformedDate.status,
-          patientId: resultWithTransformedDate.patientId,
+          dateAndHour: resultWithTransformedDate.dateAndHour,
+          observations: resultWithTransformedDate.observations,
+          patientId: resultWithTransformedDate.patient.patientId,
+          patientFullName: resultWithTransformedDate.patient.fullName,
+          patientDocumentType: resultWithTransformedDate.patient.documentType,
+          patientDocumentNumber: resultWithTransformedDate.patient.documentNumber,
+          patientGender: resultWithTransformedDate.patient.gender,
+          patientBirthDate: resultWithTransformedDate.patient.birthDate,
+          patientEmail: resultWithTransformedDate.patient.email,
+          patientPhonePrefix: resultWithTransformedDate.patient.phonePrefix,
+          patientPhoneNumber: resultWithTransformedDate.patient.phoneNumber,
         },
       );
 
@@ -276,8 +311,6 @@ export class ResultsService {
       return {
         resultId: resultWithTransformedDate.resultId,
         dateAndHour: resultWithTransformedDate.dateAndHour,
-        prediction: resultWithTransformedDate.prediction,
-        confidencePercentage: resultWithTransformedDate.confidencePercentage,
         observations: resultWithTransformedDate.observations || null,
         status: resultWithTransformedDate.status,
       };
@@ -291,15 +324,15 @@ export class ResultsService {
   }
 
   /**
-   * Crea múltiples resultados en batch (para análisis de múltiples imágenes)
-   * Cada resultado se asocia a un paciente y puede tener una imagen asociada
-   * Registra trazabilidad para cada resultado creado
+   * Crea un resultado con múltiples predicciones (análisis de múltiples imágenes)
+   * El resultado agrupa todas las predicciones de imágenes de un mismo análisis
+   * Registra trazabilidad del resultado creado
    */
   async createBatch(
     createBatchDto: CreateBatchResultsDto,
     currentUserId: number,
     currentUserRole: UserRole,
-  ): Promise<ResultCreatedDto[]> {
+  ): Promise<ResultCreatedDto> {
     try {
       // Validar que el paciente existe
       const patient = await this.patientRepository.findOne({
@@ -323,66 +356,66 @@ export class ResultsService {
         );
       }
 
-      const createdResults: ResultCreatedDto[] = [];
+      // Crear el resultado principal
+      const newResult = this.resultRepository.create({
+        status: createBatchDto.status || ResultStatus.PENDING,
+        observations: createBatchDto.observations,
+        patientId: createBatchDto.patientId,
+        userId: createBatchDto.userId,
+      });
 
-      // Crear cada resultado individualmente
-      for (const resultData of createBatchDto.results) {
-        // Crear el resultado
-        const newResult = this.resultRepository.create({
-          prediction: resultData.prediction,
-          confidencePercentage: resultData.confidencePercentage,
-          status: resultData.status,
-          observations: createBatchDto.observations,
-          patientId: createBatchDto.patientId,
-          userId: createBatchDto.userId,
+      const savedResult = await this.resultRepository.save(newResult);
+
+      // Crear cada predicción asociada al resultado
+      for (const predictionData of createBatchDto.predictions) {
+        const newPrediction = this.predictionRepository.create({
+          prediction: predictionData.prediction,
+          confidencePercentage: predictionData.confidencePercentage,
+          imagePath: predictionData.imagePath,
+          dilution: predictionData.dilution,
+          resultId: savedResult.resultId,
         });
-
-        const savedResult = await this.resultRepository.save(newResult);
-
-        // Si hay información de imagen, crear el registro de imagen
-        if (resultData.imagePath) {
-          const newImage = this.imageRepository.create({
-            filePath: resultData.imagePath,
-            resultId: savedResult.resultId,
-          });
-          await this.imageRepository.save(newImage);
-        }
-
-        // Obtener el resultado completo de la BD para que se aplique el DateTransformer
-        const resultWithTransformedDate = await this.resultRepository.findOne({
-          where: { resultId: savedResult.resultId },
-        });
-
-        if (!resultWithTransformedDate) {
-          throw new Error('Error al recuperar el resultado creado');
-        }
-
-        // Registrar trazabilidad para cada resultado
-        await this.traceabilityService.logCreate(
-          EntityType.RESULT,
-          resultWithTransformedDate.resultId,
-          currentUserId,
-          {
-            prediction: resultWithTransformedDate.prediction,
-            confidencePercentage: resultWithTransformedDate.confidencePercentage,
-            status: resultWithTransformedDate.status,
-            patientId: resultWithTransformedDate.patientId,
-            fileName: resultData.fileName,
-          },
-        );
-
-        // Agregar al array de resultados creados
-        createdResults.push({
-          resultId: resultWithTransformedDate.resultId,
-          dateAndHour: resultWithTransformedDate.dateAndHour,
-          prediction: resultWithTransformedDate.prediction,
-          confidencePercentage: resultWithTransformedDate.confidencePercentage,
-          observations: resultWithTransformedDate.observations || null,
-          status: resultWithTransformedDate.status,
-        });
+        await this.predictionRepository.save(newPrediction);
       }
 
-      return createdResults;
+      // Obtener el resultado completo de la BD
+      const resultWithTransformedDate = await this.resultRepository.findOne({
+        where: { resultId: savedResult.resultId },
+      });
+
+      if (!resultWithTransformedDate) {
+        throw new Error('Error al recuperar el resultado creado');
+      }
+
+      // Registrar trazabilidad con información completa del resultado y paciente
+      await this.traceabilityService.logCreate(
+        EntityType.RESULT,
+        resultWithTransformedDate.resultId,
+        currentUserId,
+        {
+          status: resultWithTransformedDate.status,
+          dateAndHour: resultWithTransformedDate.dateAndHour,
+          observations: resultWithTransformedDate.observations,
+          patientId: patient.patientId,
+          patientFullName: patient.fullName,
+          patientDocumentType: patient.documentType,
+          patientDocumentNumber: patient.documentNumber,
+          patientGender: patient.gender,
+          patientBirthDate: patient.birthDate,
+          patientEmail: patient.email,
+          patientPhonePrefix: patient.phonePrefix,
+          patientPhoneNumber: patient.phoneNumber,
+          predictionsCount: createBatchDto.predictions.length,
+        },
+      );
+
+      // Retornar el resultado creado
+      return {
+        resultId: resultWithTransformedDate.resultId,
+        dateAndHour: resultWithTransformedDate.dateAndHour,
+        observations: resultWithTransformedDate.observations || null,
+        status: resultWithTransformedDate.status,
+      };
     } catch (error) {
       if (error instanceof BadRequestException) {
         throw error;

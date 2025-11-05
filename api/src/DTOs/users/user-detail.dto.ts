@@ -8,7 +8,6 @@
  * - username: Nombre de usuario
  * - fullName: Nombre completo
  * - email: Correo electrónico
- * - position: Cargo o posición
  * - professionalCard: Tarjeta profesional
  * - role: Rol del usuario
  * - isActive: Estado activo/inactivo
@@ -23,7 +22,6 @@ export interface UserDetailDto {
   username: string;
   fullName: string;
   email: string;
-  position: string;
   professionalCard: string;
   role: UserRole;
   isActive: boolean;

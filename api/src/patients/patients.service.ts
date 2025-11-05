@@ -219,7 +219,7 @@ export class PatientsService {
       const newPatient = this.patientRepository.create(createPatientDto);
       const savedPatient = await this.patientRepository.save(newPatient);
 
-      // Registrar trazabilidad
+      // Registrar trazabilidad con información completa del paciente
       await this.traceabilityService.logCreate(
         EntityType.PATIENT,
         savedPatient.patientId,
@@ -228,7 +228,11 @@ export class PatientsService {
           fullName: savedPatient.fullName,
           documentType: savedPatient.documentType,
           documentNumber: savedPatient.documentNumber,
+          gender: savedPatient.gender,
+          birthDate: savedPatient.birthDate,
           email: savedPatient.email,
+          phonePrefix: savedPatient.phonePrefix,
+          phoneNumber: savedPatient.phoneNumber,
         },
       );
 

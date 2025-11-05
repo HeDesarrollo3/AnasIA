@@ -1,16 +1,16 @@
 /**
  * DTO para listar resultados de forma paginada
- * 
+ *
  * Contiene los campos necesarios para visualización en listas
- * Incluye datos anidados del paciente
- * 
+ * Incluye datos anidados del paciente, usuario y conteo de predicciones
+ *
  * Campos incluidos:
  * - resultId: ID del resultado
  * - dateAndHour: Fecha y hora del resultado
- * - prediction: Predicción realizada
- * - confidencePercentage: Porcentaje de confianza
  * - status: Estado del resultado
  * - patient: Datos básicos del paciente (anidado)
+ * - user: Datos básicos del usuario que realizó el examen (anidado)
+ * - predictionsCount: Cantidad de predicciones/imágenes asociadas
  */
 
 import { ResultStatus } from '../../entities/results/result.types';
@@ -21,13 +21,22 @@ export interface PatientBasicDto {
   fullName: string;
   documentType: DocumentType;
   documentNumber: string;
+  email?: string;
+  phoneNumber?: string;
+  phonePrefix?: string;
+}
+
+export interface UserBasicListDto {
+  userId: number;
+  fullName: string;
+  username: string;
 }
 
 export interface ResultListDto {
   resultId: number;
   dateAndHour: Date;
-  prediction: string;
-  confidencePercentage: number;
   status: ResultStatus;
   patient: PatientBasicDto;
+  user: UserBasicListDto;
+  predictionsCount?: number;
 }

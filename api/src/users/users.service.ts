@@ -84,7 +84,6 @@ export class UsersService {
           username: true,
           fullName: true,
           email: true,
-          position: true,
           role: true,
           lastLogin: true,
         },
@@ -101,7 +100,6 @@ export class UsersService {
         username: user.username,
         fullName: user.fullName,
         email: user.email,
-        position: user.position,
         role: user.role,
         lastLogin: user.lastLogin,
       }));
@@ -148,7 +146,6 @@ export class UsersService {
           username: true,
           fullName: true,
           email: true,
-          position: true,
           professionalCard: true,
           role: true,
           isActive: true,
@@ -166,7 +163,6 @@ export class UsersService {
         username: user.username,
         fullName: user.fullName,
         email: user.email,
-        position: user.position,
         professionalCard: user.professionalCard,
         role: user.role,
         isActive: user.isActive,
@@ -238,7 +234,9 @@ export class UsersService {
           username: savedUser.username,
           fullName: savedUser.fullName,
           email: savedUser.email,
+          professionalCard: savedUser.professionalCard,
           role: savedUser.role,
+          isActive: savedUser.isActive,
         },
       );
 
@@ -248,7 +246,6 @@ export class UsersService {
         username: savedUser.username,
         fullName: savedUser.fullName,
         email: savedUser.email,
-        position: savedUser.position,
         professionalCard: savedUser.professionalCard,
         role: savedUser.role,
         isActive: savedUser.isActive,
@@ -305,7 +302,6 @@ export class UsersService {
         username: updatedUser.username,
         fullName: updatedUser.fullName,
         email: updatedUser.email,
-        position: updatedUser.position,
         professionalCard: updatedUser.professionalCard,
         role: updatedUser.role,
         isActive: updatedUser.isActive,
@@ -481,7 +477,6 @@ export class UsersService {
     username: string;
     email: string;
     fullName: string;
-    position: string;
     professionalCard: string;
     role: UserRole;
     dateJoined: Date;
@@ -501,7 +496,6 @@ export class UsersService {
         username: user.username,
         email: user.email,
         fullName: user.fullName,
-        position: user.position,
         professionalCard: user.professionalCard,
         role: user.role,
         dateJoined: user.dateJoined,

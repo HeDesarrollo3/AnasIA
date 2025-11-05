@@ -18,7 +18,7 @@ import { IsString, IsNotEmpty, Length, IsOptional, IsEnum } from 'class-validato
 import { PredictionClass } from '../../entities/results/result.types';
 
 export class CreateCorrectionDto {
-  @IsEnum(PredictionClass, { message: 'Predicción corregida inválida. Debe ser: NUCLEAR, MITOTICO, NEGATIVO o CITOPLASMATICO' })
+  @IsEnum(PredictionClass, { message: 'Predicción corregida inválida. Debe ser una de las clases ICAP válidas' })
   @IsNotEmpty({ message: 'La predicción corregida es obligatoria' })
   correctedPrediction: PredictionClass;
 

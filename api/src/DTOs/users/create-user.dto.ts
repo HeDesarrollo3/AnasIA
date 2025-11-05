@@ -8,7 +8,6 @@
  * - fullName: Nombre completo del usuario
  * - email: Correo electrónico único
  * - password: Contraseña en texto plano (se hasheará automáticamente)
- * - position: Cargo o posición
  * - professionalCard: Tarjeta profesional
  * 
  * Campos opcionales:
@@ -45,11 +44,6 @@ export class CreateUserDto {
   @IsString({ message: 'La contraseña debe ser un texto' })
   @IsNotEmpty({ message: 'La contraseña es obligatoria' })
   password: string;
-
-  @Length(1, 100, { message: 'El cargo debe tener entre 1 y 100 caracteres' })
-  @IsString({ message: 'El cargo debe ser un texto' })
-  @IsNotEmpty({ message: 'El cargo es obligatorio' })
-  position: string;
 
   @Length(1, 50, { message: 'La tarjeta profesional debe tener entre 1 y 50 caracteres' })
   @IsString({ message: 'La tarjeta profesional debe ser un texto' })

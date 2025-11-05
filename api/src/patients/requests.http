@@ -1,6 +1,6 @@
 ### Variables
 @baseUrl = http://localhost:8001
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsInVzZXJuYW1lIjoibWFyaWFuMjAiLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjE3MTgxNTgsImV4cCI6MTc2MTcyMDU1OH0.LtoBS7OfbDWVe32lmXTltIuw7BDeFZFHBwJOyKqQv8U
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsInVzZXJuYW1lIjoibHVpc2Fnb256YWxleiIsInJvbGUiOiJFU1RBTkRBUiIsImlhdCI6MTc2MTc2NjIzNiwiZXhwIjoxNzYxNzY4NjM2fQ.1_CmgbUJcS_lCk23ZWdgvs3eC4J1qkHoLnPgfcDKuNE
 ### 1. GET - Listar pacientes (paginado)
 GET {{baseUrl}}/api/v1/patients?page=1&limit=10
 Authorization: Bearer {{token}}
@@ -15,14 +15,14 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "fullName": "Carlos Jose Andrade",
+  "fullName": "Santiago Jose Sanjuan",
   "documentType": "CC",
-  "documentNumber": "1245789663",
+  "documentNumber": "100253251263",
   "gender": "M",
-  "birthDate": "2002-11-12",
+  "birthDate": "1999-07-21",
   "phonePrefix": "+57",
-  "phoneNumber": "3042154213",
-  "email": "carlosandrade@gmail.com"
+  "phoneNumber": "3111421521",
+  "email": "santiago.sanjuan@gmail.com"
 }
 
 ### 4. POST - Crear paciente sin email (opcional)

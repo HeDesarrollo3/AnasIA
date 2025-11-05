@@ -12,7 +12,6 @@
  * Campos actualizables:
  * - fullName: Nombre completo
  * - email: Correo electrónico (con validación de unicidad)
- * - position: Cargo o posición
  * - professionalCard: Tarjeta profesional
  * - role: Rol del usuario (solo por administradores)
  * - isActive: Estado activo/inactivo (solo por administradores)
@@ -40,11 +39,6 @@ export class UpdateUserDto {
   @IsEmail({}, { message: 'El email debe tener un formato válido' })
   @IsOptional()
   email?: string;
-
-  @Length(1, 100, { message: 'El cargo debe tener entre 1 y 100 caracteres' })
-  @IsString({ message: 'El cargo debe ser un texto' })
-  @IsOptional()
-  position?: string;
 
   @Length(1, 50, { message: 'La tarjeta profesional debe tener entre 1 y 50 caracteres' })
   @IsString({ message: 'La tarjeta profesional debe ser un texto' })

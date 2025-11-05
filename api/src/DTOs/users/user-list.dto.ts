@@ -8,7 +8,6 @@
  * - username: Nombre de usuario
  * - fullName: Nombre completo
  * - email: Correo electrónico
- * - position: Cargo o posición
  * - role: Rol del usuario
  * - lastLogin: Último acceso al sistema
  */
@@ -20,7 +19,6 @@ export interface UserListDto {
   username: string;
   fullName: string;
   email: string;
-  position: string;
   role: UserRole;
   lastLogin?: Date;
 }

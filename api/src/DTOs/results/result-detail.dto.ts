@@ -2,25 +2,25 @@
  * DTO para obtener el detalle completo de un resultado
  * 
  * Retorna todos los campos de la entidad Result
- * Incluye datos anidados del paciente y usuario
+ * Incluye datos anidados del paciente, usuario y predicciones
  * 
  * Campos incluidos:
  * - resultId: ID del resultado
  * - dateAndHour: Fecha y hora del resultado
- * - prediction: Predicción realizada
- * - confidencePercentage: Porcentaje de confianza
- * - observations: Observaciones adicionales (opcional)
+ * - observations: Observaciones generales del análisis (opcional)
  * - status: Estado del resultado
  * - patient: Datos completos del paciente (anidado)
  * - user: Datos básicos del usuario (anidado)
+ * - predictions: Array de predicciones individuales con sus imágenes
  * 
  * Nota: patientId y userId se excluyen de la respuesta porque están 
  * incluidos en los objetos anidados patient y user
  */
 
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 import { ResultStatus } from '../../entities/results/result.types';
 import { DocumentType, Gender } from '../../entities/patients/patient.types';
+import { PredictionDetailDto } from '../predictions/prediction-detail.dto';
 
 export interface PatientDetailDto {
   patientId: number;
@@ -49,12 +49,6 @@ export class ResultDetailDto {
   dateAndHour: Date;
 
   @Expose()
-  prediction: string;
-
-  @Expose()
-  confidencePercentage: number;
-
-  @Expose()
   observations?: string;
 
   @Expose()
@@ -65,4 +59,8 @@ export class ResultDetailDto {
 
   @Expose()
   user: UserBasicDto;
+
+  @Expose()
+  @Type(() => PredictionDetailDto)
+  predictions: PredictionDetailDto[];
 }

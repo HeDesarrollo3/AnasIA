@@ -26,7 +26,7 @@ export class UserInfoDto {
   userId: number;
   username: string;
   fullName: string;
-  position: string; // Cargo
+  role: string; // Rol del usuario
   email: string;
 }
 
@@ -47,8 +47,19 @@ export class AffectedUserInfoDto {
   userId: number;
   username: string;
   fullName: string;
-  position: string;
+  role: string; // Rol del usuario
   email: string;
+}
+
+/**
+ * Información de una predicción individual
+ */
+export class PredictionInfoDto {
+  predictionId: number;
+  prediction: string;
+  confidencePercentage: number;
+  imagePath: string;
+  dilution: number;
 }
 
 /**
@@ -56,11 +67,11 @@ export class AffectedUserInfoDto {
  */
 export class ResultInfoDto {
   resultId: number;
-  prediction: string;
-  confidencePercentage: number;
   status: string;
   dateAndHour: Date;
   observations?: string;
+  predictionsCount: number;
+  predictions?: PredictionInfoDto[];
 }
 
 /**

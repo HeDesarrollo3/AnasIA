@@ -359,7 +359,7 @@ export class TraceabilityService {
     return {
       traceabilityId: trace.traceabilityId,
       userFullName: trace.user?.fullName || 'Usuario desconocido',
-      userPosition: trace.user?.position || 'Sin cargo',
+      userRole: trace.user?.role || 'N/A',
       dateAndHour: trace.dateAndHour,
       activityTypeLabel,
     };
@@ -383,7 +383,7 @@ export class TraceabilityService {
       userId: trace.user.userId,
       username: trace.user.username,
       fullName: trace.user.fullName,
-      position: trace.user.position,
+      role: trace.user.role,
       email: trace.user.email,
     };
 
@@ -413,27 +413,32 @@ export class TraceabilityService {
           userId: user.userId,
           username: user.username,
           fullName: user.fullName,
-          position: user.position,
+          role: user.role,
           email: user.email,
         };
       }
-    } else if (trace.entityType === EntityType.RESULT) {
-      const result = await this.resultRepository.findOne({
-        where: { resultId: trace.entityId },
-      });
-      if (result) {
-        resultInfo = {
-          resultId: result.resultId,
-          prediction: result.prediction,
-          confidencePercentage: Number(result.confidencePercentage),
-          status: result.status,
-          dateAndHour: result.dateAndHour,
-          observations: result.observations,
-        };
-      }
+  } else if (trace.entityType === EntityType.RESULT) {
+    const result = await this.resultRepository.findOne({
+      where: { resultId: trace.entityId },
+      relations: ['predictions'],
+    });
+    if (result) {
+      resultInfo = {
+        resultId: result.resultId,
+        status: result.status,
+        dateAndHour: result.dateAndHour,
+        observations: result.observations,
+        predictionsCount: result.predictions?.length || 0,
+        predictions: result.predictions?.map(pred => ({
+          predictionId: pred.predictionId,
+          prediction: pred.prediction,
+          confidencePercentage: pred.confidencePercentage,
+          imagePath: pred.imagePath,
+          dilution: pred.dilution,
+        })) || [],
+      };
     }
-
-    // 4. Detalles de la Actividad (cambios de campos)
+  }    // 4. Detalles de la Actividad (cambios de campos)
     const fieldChanges = await this.getFieldChanges(trace);
 
     return {
@@ -529,7 +534,6 @@ export class TraceabilityService {
       username: 'Nombre de usuario',
       fullName: 'Nombre completo',
       email: 'Correo electrónico',
-      position: 'Cargo',
       professionalCard: 'Tarjeta profesional',
       role: 'Rol',
       isActive: 'Activo',
@@ -549,6 +553,18 @@ export class TraceabilityService {
       status: 'Estado',
       patientId: 'ID del paciente',
       userId: 'ID del usuario',
+      dateAndHour: 'Fecha y hora',
+      predictionsCount: 'Cantidad de imágenes analizadas',
+      
+      // Campos de paciente asociado a resultado (con prefijo)
+      patientFullName: 'Nombre completo del paciente',
+      patientDocumentType: 'Tipo de documento del paciente',
+      patientDocumentNumber: 'Número de documento del paciente',
+      patientGender: 'Género del paciente',
+      patientBirthDate: 'Fecha de nacimiento del paciente',
+      patientEmail: 'Correo electrónico del paciente',
+      patientPhonePrefix: 'Prefijo telefónico del paciente',
+      patientPhoneNumber: 'Número de teléfono del paciente',
     };
 
     return labels[fieldName] || fieldName;

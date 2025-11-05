@@ -16,7 +16,7 @@ export class TraceabilityListDto {
   
   // Usuario que realizó la actividad
   userFullName: string;
-  userPosition: string; // Cargo del usuario
+  userRole: string; // Rol del usuario
   
   // Información temporal
   dateAndHour: Date;

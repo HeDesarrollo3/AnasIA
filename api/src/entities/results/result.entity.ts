@@ -6,9 +6,7 @@
  * Campos principales:
  * - resultId: Clave primaria autoincremental
  * - dateAndHour: Fecha y hora del resultado
- * - prediction: Predicción realizada
- * - confidencePercentage: Porcentaje de confianza (0-100)
- * - observations: Observaciones adicionales
+ * - observations: Observaciones generales del análisis completo
  * - status: Estado del resultado (PENDING, CORRECTED, VERIFIED)
  * - patientId: ID del paciente
  * - userId: ID del usuario que registró el resultado
@@ -16,8 +14,8 @@
  * Relaciones:
  * - patient: Paciente al que pertenece el resultado
  * - user: Usuario que creó el resultado
- * - images: Imágenes asociadas al resultado
- * - correction: Corrección del resultado (si existe)
+ * - predictions: Predicciones individuales de cada imagen analizada
+ * - corrections: Correcciones del resultado (si existen)
  * - traceabilities: Trazabilidades del resultado
  */
 
@@ -28,10 +26,9 @@ import {
   CreateDateColumn,
   ManyToOne,
   OneToMany,
-  OneToOne,
   JoinColumn,
 } from 'typeorm';
-import { ResultStatus, PredictionClass } from './result.types';
+import { ResultStatus } from './result.types';
 
 @Entity('Results')
 export class Result {
@@ -40,15 +37,6 @@ export class Result {
 
   @CreateDateColumn()
   dateAndHour: Date;
-
-  @Column({
-    type: 'varchar',
-    length: 20,
-  })
-  prediction: PredictionClass;
-
-  @Column({ type: 'decimal', precision: 5, scale: 2 })
-  confidencePercentage: number;
 
   @Column({ type: 'text', nullable: true })
   observations?: string;
@@ -75,8 +63,8 @@ export class Result {
   @JoinColumn({ name: 'userId' })
   user: any;
 
-  @OneToOne('Image', 'result', { nullable: true })
-  image: any;
+  @OneToMany('Prediction', 'result')
+  predictions: any[];
 
   @OneToMany('CorrectedResult', 'result')
   corrections: any[];
