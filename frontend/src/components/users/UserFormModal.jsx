@@ -14,7 +14,7 @@ import {
   statusFrontendToBackend 
 } from '../../services/utils/userValidators';
 import { obtenerFechaHoraActual } from '../../services/utils/dateUtils';
-import { User, Mail, Briefcase, CreditCard, Shield, Key, Calendar, UserPlus } from 'lucide-react';
+import { User, Mail, CreditCard, Shield, Key, Calendar, UserPlus } from 'lucide-react';
 
 /**
  * Modal para crear o editar usuarios
@@ -28,7 +28,6 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
     fullName: '',
     username: '',
     email: '',
-    position: '',
     professionalCard: '',
     role: 'Estándar',
     status: 'Activo',
@@ -47,7 +46,6 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
         fullName: user.fullName || '',
         username: user.username || '',
         email: user.email || '',
-        position: user.position || '',
         professionalCard: user.professionalCard || '',
         role: user.role || 'Estándar',
         status: user.status || 'Activo',
@@ -60,7 +58,6 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
         fullName: '',
         username: '',
         email: '',
-        position: '',
         professionalCard: '',
         role: 'Estándar',
         status: 'Activo',
@@ -102,11 +99,6 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
       const validador = validadores[campo];
       const valor = formData[campo];
       
-      // En modo edición, solo validar si el campo tiene valor
-      if (isEditMode && !valor) {
-        return;
-      }
-      
       const error = validador(valor, formData);
       if (error) {
         newErrors[campo] = error;
@@ -117,9 +109,7 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
+  const handleSubmit = async () => {
     if (!validateForm()) {
       return;
     }
@@ -134,7 +124,6 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
         // Solo enviar campos que han cambiado
         if (formData.fullName !== user.fullName) dataToUpdate.fullName = formData.fullName;
         if (formData.email !== user.email) dataToUpdate.email = formData.email;
-        if (formData.position !== user.position) dataToUpdate.position = formData.position;
         if (formData.professionalCard !== user.professionalCard) {
           dataToUpdate.professionalCard = formData.professionalCard;
         }
@@ -153,6 +142,11 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
         // Solo hacer la petición si hay cambios
         if (Object.keys(dataToUpdate).length > 0) {
           await usersService.actualizarUsuario(user.id, dataToUpdate);
+          onSave({ id: user.id, ...dataToUpdate });
+        } else {
+          // Si no hay cambios, solo cerrar
+          onClose();
+          return;
         }
       } else {
         // Crear nuevo usuario
@@ -161,15 +155,14 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
           fullName: formData.fullName,
           email: formData.email,
           password: formData.password,
-          position: formData.position,
           professionalCard: formData.professionalCard,
           role: roleFrontendToBackend(formData.role),
         };
 
         await usersService.crearUsuario(newUserData);
+        onSave(newUserData);
       }
 
-      onSave(formData);
       onClose();
     } catch (error) {
       mostrarError(error.message || 'Error al guardar el usuario');
@@ -200,7 +193,7 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
             Cancelar
           </Button>
           <Button
-            type="submit"
+            type="button"
             variant="primary"
             onClick={handleSubmit}
             disabled={isSubmitting}
@@ -210,7 +203,7 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
         </div>
       }
     >
-      <form onSubmit={handleSubmit} className="px-8 py-6">
+      <form className="px-8 py-6">
         {/* Sección: Información Personal */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
@@ -261,15 +254,31 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
               required
             />
             {!isEditMode && (
-              <div className="flex items-center px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50">
-                <Calendar size={18} className="mr-2.5" style={{ color: colors.text.secondary }} />
-                <div>
-                  <p className="text-xs font-medium" style={{ color: colors.text.secondary }}>
-                    Fecha de Creación
-                  </p>
-                  <p className="text-sm font-medium mt-0.5" style={{ color: colors.text.primary }}>
-                    {formData.joinDate}
-                  </p>
+              <div className="relative">
+                <label 
+                  htmlFor="joinDate"
+                  className="block text-sm font-medium mb-1.5"
+                  style={{ color: colors.text.secondary }}
+                >
+                  Fecha de Creación
+                </label>
+                <div className="relative">
+                  <Calendar 
+                    size={18} 
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none"
+                    style={{ color: colors.text.secondary }}
+                  />
+                  <input
+                    id="joinDate"
+                    type="text"
+                    value={formData.joinDate}
+                    readOnly
+                    className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:outline-none cursor-not-allowed"
+                    style={{ 
+                      color: colors.text.primary,
+                      backgroundColor: '#F9FAFB'
+                    }}
+                  />
                 </div>
               </div>
             )}
@@ -291,26 +300,6 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ModalSelect
-              icon={Briefcase}
-              label="Cargo"
-              id="position"
-              name="position"
-              placeholder="Seleccione un cargo"
-              value={formData.position}
-              onChange={handleChange}
-              error={errors.position}
-              required
-              options={[
-                'Médico Internista',
-                'Médico General',
-                'Técnico de Laboratorio',
-                'Tecnólogo en Laboratorio',
-                'Auxiliar de Enfermería',
-                'Bacteriólogo',
-                'Otro'
-              ]}
-            />
             <ModalInput
               icon={CreditCard}
               label="Tarjeta Profesional"
@@ -320,6 +309,7 @@ const UserFormModal = ({ isOpen, onClose, user, onSave }) => {
               value={formData.professionalCard}
               onChange={handleChange}
               error={errors.professionalCard}
+              required={!isEditMode}
             />
           </div>
         </div>

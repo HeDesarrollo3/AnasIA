@@ -39,14 +39,17 @@ const ModalInput = ({
           className={`
             w-full ${Icon ? 'pl-10' : 'pl-4'} pr-4 py-2.5 rounded-lg border transition-all duration-200
             text-sm placeholder-gray-400
-            focus:outline-none focus:ring-2 focus:ring-offset-0
-            ${hasError 
-              ? 'border-red-300 focus:border-red-500 focus:ring-red-200' 
-              : 'border-gray-300 focus:border-red-500 focus:ring-red-100'
+            focus:outline-none focus:ring-2 focus:border-transparent
+            ${hasError
+              ? 'border-red-300'
+              : 'border-gray-300'
             }
             ${props.disabled ? 'bg-gray-50 cursor-not-allowed' : ''}
           `}
-          style={{ color: colors.text.primary }}
+          style={{
+            color: colors.text.primary,
+            '--tw-ring-color': hasError ? colors.state.error : colors.primary.red
+          }}
           {...props}
         />
       </div>

@@ -3,6 +3,8 @@
  * Centraliza la lógica de validación siguiendo el principio DRY
  */
 
+import { DOCUMENT_TYPES, GENDERS, PHONE_PREFIXES } from './constants';
+
 /**
  * Validar nombre completo
  * @param {string} value - Nombre a validar
@@ -182,34 +184,5 @@ export const validadoresCrearPaciente = {
   email: validarEmail,
 };
 
-/**
- * Tipos de documento disponibles
- */
-export const DOCUMENT_TYPES = [
-  { value: 'CC', label: 'Cédula de Ciudadanía' },
-  { value: 'TI', label: 'Tarjeta de Identidad' },
-  { value: 'CE', label: 'Cédula de Extranjería' },
-  { value: 'PA', label: 'Pasaporte' },
-  { value: 'RC', label: 'Registro Civil' },
-];
-
-/**
- * Géneros disponibles
- */
-export const GENDERS = [
-  { value: 'M', label: 'Masculino' },
-  { value: 'F', label: 'Femenino' },
-  { value: 'OTHER', label: 'Otro' },
-];
-
-/**
- * Prefijos telefónicos comunes
- */
-export const PHONE_PREFIXES = [
-  { value: '+57', label: '+57 (Colombia)' },
-  { value: '+1', label: '+1 (USA/Canadá)' },
-  { value: '+52', label: '+52 (México)' },
-  { value: '+34', label: '+34 (España)' },
-  { value: '+54', label: '+54 (Argentina)' },
-  { value: '+55', label: '+55 (Brasil)' },
-];
+// Re-exportamos las constantes centralizadas para compatibilidad
+export { DOCUMENT_TYPES, GENDERS, PHONE_PREFIXES };

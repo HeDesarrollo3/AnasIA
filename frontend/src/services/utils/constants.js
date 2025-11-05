@@ -1,0 +1,430 @@
+/**
+ * Constantes centralizadas de la aplicación
+ * 
+ * Este archivo contiene todas las constantes, mapeos y transformaciones
+ * utilizadas en toda la aplicación para mantener el principio DRY
+ * (Don't Repeat Yourself) y SRP (Single Responsibility Principle).
+ * 
+ * Organización:
+ * - Diluciones
+ * - Tipos de Documento
+ * - Géneros
+ * - Roles de Usuario
+ * - Estados de Resultados
+ * - Booleanos
+ */
+
+// =============================================================================
+// DILUCIONES
+// =============================================================================
+
+/**
+ * Opciones de dilución disponibles para las muestras
+ */
+export const DILUTION_OPTIONS = [
+  { value: '5', label: '1:5' },
+  { value: '10', label: '1:10' },
+  { value: '15', label: '1:15' },
+  { value: '20', label: '1:20' },
+];
+
+/**
+ * Mapeo de diluciones (valor → etiqueta)
+ */
+export const DILUTION_MAP = {
+  '5': '1:5',
+  '10': '1:10',
+  '15': '1:15',
+  '20': '1:20',
+};
+
+/**
+ * Formatea una dilución al formato estándar (1:X)
+ * @param {string|number} dilution - Valor de dilución
+ * @returns {string} Dilución formateada (ej: "1:5")
+ */
+export const formatDilution = (dilution) => {
+  return DILUTION_MAP[String(dilution)] || `1:${dilution}`;
+};
+
+// =============================================================================
+// TIPOS DE DOCUMENTO
+// =============================================================================
+
+/**
+ * Tipos de documento disponibles
+ */
+export const DOCUMENT_TYPES = [
+  { value: 'CC', label: 'Cédula de Ciudadanía' },
+  { value: 'TI', label: 'Tarjeta de Identidad' },
+  { value: 'CE', label: 'Cédula de Extranjería' },
+  { value: 'PA', label: 'Pasaporte' },
+  { value: 'RC', label: 'Registro Civil' },
+];
+
+/**
+ * Mapeo de tipos de documento (código → nombre completo)
+ */
+export const DOCUMENT_TYPE_MAP = {
+  'CC': 'Cédula de Ciudadanía',
+  'TI': 'Tarjeta de Identidad',
+  'CE': 'Cédula de Extranjería',
+  'PA': 'Pasaporte',
+  'RC': 'Registro Civil',
+};
+
+/**
+ * Formatea un tipo de documento a su nombre completo
+ * @param {string} documentType - Código del tipo de documento
+ * @returns {string} Nombre completo del documento
+ */
+export const formatDocumentType = (documentType) => {
+  return DOCUMENT_TYPE_MAP[documentType] || documentType;
+};
+
+/**
+ * Formatea un tipo de documento a sus iniciales
+ * @param {string} documentType - Código del tipo de documento
+ * @returns {string} Iniciales del documento (ej: 'CC', 'TI')
+ */
+export const getDocumentTypeInitials = (documentType) => {
+  return documentType || '';
+};
+
+/**
+ * Formatea documento completo con iniciales y número
+ * @param {string} documentType - Código del tipo de documento
+ * @param {string} documentNumber - Número del documento
+ * @returns {string} Formato "CC - 1234567890"
+ */
+export const formatDocumentWithNumber = (documentType, documentNumber) => {
+  if (!documentType || !documentNumber) {
+    return documentNumber || '-';
+  }
+  return `${documentType} - ${documentNumber}`;
+};
+
+// =============================================================================
+// GÉNEROS
+// =============================================================================
+
+/**
+ * Géneros disponibles
+ */
+export const GENDERS = [
+  { value: 'M', label: 'Masculino' },
+  { value: 'F', label: 'Femenino' },
+  { value: 'OTHER', label: 'Otro' },
+];
+
+/**
+ * Mapeo de géneros (código → nombre completo)
+ */
+export const GENDER_MAP = {
+  'M': 'Masculino',
+  'F': 'Femenino',
+  'O': 'Otro',
+  'OTHER': 'Otro',
+};
+
+/**
+ * Formatea un género a su nombre completo
+ * @param {string} gender - Código del género
+ * @returns {string} Nombre completo del género
+ */
+export const formatGender = (gender) => {
+  return GENDER_MAP[gender] || gender;
+};
+
+// =============================================================================
+// ROLES DE USUARIO
+// =============================================================================
+
+/**
+ * Roles de usuario disponibles
+ */
+export const USER_ROLES = [
+  { value: 'ADMIN', label: 'Administrador', labelFrontend: 'Administrador' },
+  { value: 'ESTANDAR', label: 'Estándar', labelFrontend: 'Estándar' },
+];
+
+/**
+ * Mapeo de roles backend → frontend
+ */
+export const ROLE_BACKEND_TO_FRONTEND = {
+  'ADMIN': 'Administrador',
+  'ESTANDAR': 'Estándar',
+  'MODERADOR': 'Moderador', // Por si se agrega en el futuro
+};
+
+/**
+ * Mapeo de roles frontend → backend
+ */
+export const ROLE_FRONTEND_TO_BACKEND = {
+  'Administrador': 'ADMIN',
+  'Estándar': 'ESTANDAR',
+  'Moderador': 'MODERADOR',
+};
+
+/**
+ * Formatea un rol del backend al frontend
+ * @param {string} roleBackend - Rol en formato backend
+ * @returns {string} Rol en formato frontend
+ */
+export const formatRoleBackendToFrontend = (roleBackend) => {
+  return ROLE_BACKEND_TO_FRONTEND[roleBackend] || roleBackend;
+};
+
+/**
+ * Convierte un rol del frontend al backend
+ * @param {string} roleFrontend - Rol en formato frontend
+ * @returns {string} Rol en formato backend
+ */
+export const formatRoleFrontendToBackend = (roleFrontend) => {
+  return ROLE_FRONTEND_TO_BACKEND[roleFrontend] || roleFrontend;
+};
+
+// =============================================================================
+// ESTADOS DE RESULTADOS
+// =============================================================================
+
+/**
+ * Estados de validación disponibles
+ */
+export const RESULT_STATUSES = [
+  { value: 'PENDING', label: 'Pendiente' },
+  { value: 'VERIFIED', label: 'Verificado' },
+  { value: 'CORRECTED', label: 'Corregido' },
+];
+
+/**
+ * Mapeo de estados de resultados
+ */
+export const RESULT_STATUS_MAP = {
+  'PENDING': 'Pendiente',
+  'VERIFIED': 'Verificado',
+  'CORRECTED': 'Corregido',
+};
+
+/**
+ * Formatea un estado de resultado
+ * @param {string} status - Estado en formato backend
+ * @returns {string} Estado en formato legible
+ */
+export const formatResultStatus = (status) => {
+  return RESULT_STATUS_MAP[status] || status || 'Pendiente';
+};
+
+// =============================================================================
+// ESTADOS DE USUARIO (ACTIVO/INACTIVO)
+// =============================================================================
+
+/**
+ * Estados de usuario disponibles
+ */
+export const USER_STATUSES = [
+  { value: true, label: 'Activo', labelFrontend: 'Activo' },
+  { value: false, label: 'Inactivo', labelFrontend: 'Inactivo' },
+];
+
+/**
+ * Mapeo de estado boolean → texto
+ */
+export const USER_STATUS_BACKEND_TO_FRONTEND = {
+  true: 'Activo',
+  false: 'Inactivo',
+};
+
+/**
+ * Mapeo de estado texto → boolean
+ */
+export const USER_STATUS_FRONTEND_TO_BACKEND = {
+  'Activo': true,
+  'Inactivo': false,
+};
+
+/**
+ * Formatea un estado de usuario del backend al frontend
+ * @param {boolean} isActive - Estado en formato backend (boolean)
+ * @returns {string} Estado en formato frontend ('Activo' o 'Inactivo')
+ */
+export const formatUserStatusBackendToFrontend = (isActive) => {
+  return isActive ? 'Activo' : 'Inactivo';
+};
+
+/**
+ * Convierte un estado de usuario del frontend al backend
+ * @param {string} status - Estado en formato frontend
+ * @returns {boolean} Estado en formato backend (boolean)
+ */
+export const formatUserStatusFrontendToBackend = (status) => {
+  return status === 'Activo';
+};
+
+// =============================================================================
+// VALORES BOOLEANOS
+// =============================================================================
+
+/**
+ * Mapeo de valores booleanos a texto legible
+ */
+export const BOOLEAN_MAP = {
+  'true': 'Sí',
+  'True': 'Sí',
+  'TRUE': 'Sí',
+  'false': 'No',
+  'False': 'No',
+  'FALSE': 'No',
+};
+
+/**
+ * Formatea un valor booleano a texto legible
+ * @param {boolean|string} value - Valor booleano
+ * @returns {string} 'Sí' o 'No'
+ */
+export const formatBoolean = (value) => {
+  if (typeof value === 'boolean') {
+    return value ? 'Sí' : 'No';
+  }
+  return BOOLEAN_MAP[String(value)] || String(value);
+};
+
+// =============================================================================
+// TIPOS DE ACTIVIDAD (TRAZABILIDAD)
+// =============================================================================
+
+/**
+ * Tipos de actividad en el sistema de trazabilidad
+ */
+export const ACTIVITY_TYPES = [
+  { value: 'CREATE', label: 'Crear' },
+  { value: 'UPDATE', label: 'Actualizar' },
+  { value: 'DELETE', label: 'Eliminar' },
+];
+
+/**
+ * Mapeo de tipos de actividad
+ */
+export const ACTIVITY_TYPE_MAP = {
+  'CREATE': 'Crear',
+  'UPDATE': 'Actualizar',
+  'DELETE': 'Eliminar',
+};
+
+/**
+ * Formatea un tipo de actividad
+ * @param {string} activityType - Tipo de actividad en formato backend
+ * @returns {string} Tipo de actividad en formato legible
+ */
+export const formatActivityType = (activityType) => {
+  return ACTIVITY_TYPE_MAP[activityType] || activityType;
+};
+
+// =============================================================================
+// TIPOS DE ENTIDAD (TRAZABILIDAD)
+// =============================================================================
+
+/**
+ * Tipos de entidad en el sistema
+ */
+export const ENTITY_TYPES = [
+  { value: 'USER', label: 'Usuario' },
+  { value: 'PATIENT', label: 'Paciente' },
+  { value: 'RESULT', label: 'Resultado' },
+  { value: 'CORRECTION', label: 'Corrección' },
+];
+
+/**
+ * Mapeo de tipos de entidad
+ */
+export const ENTITY_TYPE_MAP = {
+  'USER': 'Usuario',
+  'PATIENT': 'Paciente',
+  'RESULT': 'Resultado',
+  'CORRECTION': 'Corrección',
+};
+
+/**
+ * Formatea un tipo de entidad
+ * @param {string} entityType - Tipo de entidad en formato backend
+ * @returns {string} Tipo de entidad en formato legible
+ */
+export const formatEntityType = (entityType) => {
+  return ENTITY_TYPE_MAP[entityType] || entityType;
+};
+
+// =============================================================================
+// PREFIJOS TELEFÓNICOS
+// =============================================================================
+
+/**
+ * Prefijos telefónicos comunes (Colombia)
+ */
+export const PHONE_PREFIXES = [
+  { value: '+57', label: '+57 (Colombia)' },
+  { value: '+1', label: '+1 (USA/Canadá)' },
+  { value: '+34', label: '+34 (España)' },
+  { value: '+52', label: '+52 (México)' },
+];
+
+// =============================================================================
+// EXPORTACIONES POR DEFECTO
+// =============================================================================
+
+/**
+ * Objeto con todas las constantes exportadas
+ */
+export default {
+  // Diluciones
+  DILUTION_OPTIONS,
+  DILUTION_MAP,
+  formatDilution,
+  
+  // Documentos
+  DOCUMENT_TYPES,
+  DOCUMENT_TYPE_MAP,
+  formatDocumentType,
+  getDocumentTypeInitials,
+  formatDocumentWithNumber,
+  
+  // Géneros
+  GENDERS,
+  GENDER_MAP,
+  formatGender,
+  
+  // Roles
+  USER_ROLES,
+  ROLE_BACKEND_TO_FRONTEND,
+  ROLE_FRONTEND_TO_BACKEND,
+  formatRoleBackendToFrontend,
+  formatRoleFrontendToBackend,
+  
+  // Estados de resultados
+  RESULT_STATUSES,
+  RESULT_STATUS_MAP,
+  formatResultStatus,
+  
+  // Estados de usuario
+  USER_STATUSES,
+  USER_STATUS_BACKEND_TO_FRONTEND,
+  USER_STATUS_FRONTEND_TO_BACKEND,
+  formatUserStatusBackendToFrontend,
+  formatUserStatusFrontendToBackend,
+  
+  // Booleanos
+  BOOLEAN_MAP,
+  formatBoolean,
+  
+  // Actividades
+  ACTIVITY_TYPES,
+  ACTIVITY_TYPE_MAP,
+  formatActivityType,
+  
+  // Entidades
+  ENTITY_TYPES,
+  ENTITY_TYPE_MAP,
+  formatEntityType,
+  
+  // Teléfonos
+  PHONE_PREFIXES,
+};

@@ -4,7 +4,6 @@ import useTraceability from '../../hooks/useTraceability';
 import useNotificaciones from '../../hooks/useNotificaciones';
 import TraceabilityTable from '../../components/traceability/TraceabilityTable';
 import RecordDetailModal from '../../components/traceability/RecordDetailModal';
-import AnalyticsDashboard from '../../components/traceability/AnalyticsDashboard';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
@@ -246,11 +245,6 @@ const DashboardTraceability = () => {
             )}
           </>
         )}
-      </div>
-
-      {/* Dashboard de Análisis */}
-      <div className="mt-6">
-        <AnalyticsDashboard data={allData} />
       </div>
 
       {/* Modal de detalles */}

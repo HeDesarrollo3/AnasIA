@@ -3,6 +3,10 @@
  * Funciones reutilizables para evitar duplicación de código
  */
 import { includesIgnoringAccents } from './stringUtils';
+import { 
+  getConfidenceBadgeType, 
+  formatConfidenceText 
+} from '../../config/confidenceConfig';
 
 /**
  * Formatea una fecha para mostrar en tablas
@@ -39,31 +43,37 @@ export const formatDateTime = (dateString) => {
 };
 
 /**
- * Determina el tipo de badge basado en resultado y confianza
- * @param {string} result - Resultado del examen (POSITIVO/NEGATIVO)
+ * Determina el tipo de badge basado en nivel de confianza
+ * ACTUALIZADO: Ahora usa la configuración centralizada
+ * Maneja casos especiales como N/A
+ * @param {string} result - Resultado del examen ('N/A' indica resultado no disponible)
  * @param {number} confidence - Porcentaje de confianza
  * @returns {string} Tipo de badge para el componente Badge
  */
 export const getResultBadgeType = (result, confidence) => {
-  const resultLower = result.toLowerCase();
-  const confidenceNum = parseFloat(confidence);
-  
-  if (resultLower.includes('positivo')) {
-    if (confidenceNum >= 90) return 'success';
-    if (confidenceNum >= 75) return 'warning';
+  // Si el resultado es N/A, usar tipo 'info' (gris)
+  if (!result || result === 'N/A') {
     return 'info';
   }
-  return 'danger';
+  
+  return getConfidenceBadgeType(confidence);
 };
 
 /**
  * Genera el texto completo para mostrar en el badge
- * @param {string} result - Resultado del examen
+ * ACTUALIZADO: Ahora usa el formato "Confianza: XX%"
+ * Maneja casos especiales como N/A
+ * @param {string} result - Resultado del examen ('N/A' indica resultado no disponible)
  * @param {number} confidence - Porcentaje de confianza
  * @returns {string} Texto del badge
  */
 export const getResultBadgeText = (result, confidence) => {
-  return `${result.toUpperCase()} - ${confidence}%`;
+  // Si el resultado es N/A, mostrar mensaje especial
+  if (!result || result === 'N/A') {
+    return 'N/A';
+  }
+  
+  return formatConfidenceText(confidence);
 };
 
 /**

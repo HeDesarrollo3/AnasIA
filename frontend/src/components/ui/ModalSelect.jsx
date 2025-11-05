@@ -40,19 +40,20 @@ const ModalSelect = ({
           className={`
             w-full ${Icon ? 'pl-10' : 'pl-4'} pr-4 py-2.5 rounded-lg border transition-all duration-200
             text-sm appearance-none cursor-pointer
-            focus:outline-none focus:ring-2 focus:ring-offset-0
-            ${hasError 
-              ? 'border-red-300 focus:border-red-500 focus:ring-red-200' 
-              : 'border-gray-300 focus:border-red-500 focus:ring-red-100'
+            focus:outline-none focus:ring-2 focus:border-transparent
+            ${hasError
+              ? 'border-red-300'
+              : 'border-gray-300'
             }
             ${props.disabled ? 'bg-gray-50 cursor-not-allowed' : ''}
           `}
-          style={{ 
+          style={{
             color: colors.text.primary,
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23999'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='${encodeURIComponent(hasError ? colors.state.error : colors.primary.red)}'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
             backgroundRepeat: 'no-repeat',
             backgroundPosition: 'right 0.5rem center',
-            backgroundSize: '1.5em 1.5em'
+            backgroundSize: '1.5em 1.5em',
+            '--tw-ring-color': hasError ? colors.state.error : colors.primary.red
           }}
           {...props}
         >

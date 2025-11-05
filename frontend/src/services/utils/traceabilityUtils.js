@@ -2,6 +2,20 @@
  * Utilidades para manejo de datos de trazabilidad
  */
 
+import { 
+  getConfidenceBadgeType, 
+  formatConfidenceText 
+} from '../../config/confidenceConfig';
+
+import {
+  formatBoolean,
+  formatResultStatus,
+  formatRoleBackendToFrontend,
+  formatDocumentType,
+  formatGender,
+  formatDilution,
+} from './constants';
+
 /**
  * Formatea una fecha ISO a formato local legible
  */
@@ -37,36 +51,136 @@ export const formatDate = (isoDate) => {
 };
 
 /**
- * Determina el tipo de badge según el resultado
+ * Determina el tipo de badge según el nivel de confianza
+ * ACTUALIZADO: Ahora usa la configuración centralizada de confianza
  */
 export const getResultBadgeType = (result, confidence) => {
-  if (result === 'POSITIVO') {
-    if (confidence >= 90) return 'success';
-    if (confidence >= 75) return 'warning';
-    return 'info';
-  }
-  return 'danger';
+  return getConfidenceBadgeType(confidence);
 };
 
 /**
  * Formatea el resultado con confianza
+ * ACTUALIZADO: Ahora usa el formato estándar de confianza
  */
 export const formatResult = (result, confidence) => {
-  return `${result} - ${confidence}%`;
+  return formatConfidenceText(confidence);
 };
 
 /**
  * Determina el estado de validación
  */
-export const getValidationStatus = (validated) => {
-  return validated ? 'Validado' : 'Pendiente';
+export const getValidationStatus = (status) => {
+  const statusMap = {
+    'PENDING': 'Pendiente',
+    'VERIFIED': 'Verificado',
+    'CORRECTED': 'Corregido'
+  };
+  return statusMap[status] || status || 'Pendiente';
 };
 
 /**
  * Determina el tipo de badge para validación
  */
-export const getValidationBadgeType = (validated) => {
-  return validated ? 'success' : 'warning';
+export const getValidationBadgeType = (status) => {
+  const typeMap = {
+    'PENDING': 'warning',
+    'VERIFIED': 'success',
+    'CORRECTED': 'info'
+  };
+  return typeMap[status] || 'warning';
+};
+
+/**
+ * Formatea valores de campos para mostrar de forma legible
+ * Convierte valores técnicos (PENDING, True, False, etc.) a formato amigable
+ * 
+ * @param {string} fieldName - Nombre del campo
+ * @param {any} value - Valor a formatear
+ * @returns {string} Valor formateado para mostrar
+ */
+export const formatFieldValue = (fieldName, value) => {
+  // Si el valor es null, undefined o string vacío
+  if (value === null || value === undefined || value === '') {
+    return '(vacío)';
+  }
+
+  // Convertir a string para procesamiento
+  const strValue = String(value).trim();
+
+  // Manejar string "null" o "undefined" literal
+  if (strValue === 'null' || strValue === 'undefined') {
+    return '(vacío)';
+  }
+  
+  // Si está vacío después de trim
+  if (!strValue) {
+    return '(vacío)';
+  }
+
+  // Formatear booleanos usando constantes centralizadas
+  const booleanResult = formatBoolean(strValue);
+  if (booleanResult !== strValue) {
+    return booleanResult;
+  }
+
+  // Formatear estados de resultados usando constantes centralizadas
+  const statusResult = formatResultStatus(strValue);
+  if (statusResult !== strValue) {
+    return statusResult;
+  }
+
+  // Formatear roles de usuario usando constantes centralizadas
+  const roleResult = formatRoleBackendToFrontend(strValue);
+  if (roleResult !== strValue) {
+    return roleResult;
+  }
+
+  // Formatear tipos de documento usando constantes centralizadas
+  const documentResult = formatDocumentType(strValue);
+  if (documentResult !== strValue) {
+    return documentResult;
+  }
+
+  // Formatear género usando constantes centralizadas
+  const genderResult = formatGender(strValue);
+  if (genderResult !== strValue) {
+    return genderResult;
+  }
+
+  // Formatear dilución (campos que contienen 'dilution' o 'dilución')
+  const lowerFieldName = fieldName ? fieldName.toLowerCase() : '';
+  if (lowerFieldName.includes('dilution') || lowerFieldName.includes('dilución')) {
+    const dilutionResult = formatDilution(strValue);
+    if (dilutionResult !== strValue) {
+      return dilutionResult;
+    }
+  }
+
+  // Formatear tipo de documento con número (si el campo es documentType y hay documentNumber)
+  if (lowerFieldName.includes('documenttype') || lowerFieldName.includes('tipodocumento')) {
+    const docTypeResult = formatDocumentType(strValue);
+    if (docTypeResult !== strValue) {
+      return docTypeResult;
+    }
+  }
+
+  // Formatear números de teléfono (combinar prefijo + número si es posible)
+  if (lowerFieldName.includes('phonenumber') || lowerFieldName.includes('numerotelefono')) {
+    // Solo mostrar el número, el prefijo se mostrará en otro campo
+    return strValue;
+  }
+
+  // Formatear fechas (si el campo contiene Date o dateTime en el nombre)
+  if (lowerFieldName.includes('date') || lowerFieldName.includes('fecha') || lowerFieldName.includes('birth')) {
+    // Intentar parsear como fecha
+    const dateValue = new Date(value);
+    if (!isNaN(dateValue.getTime())) {
+      return formatDateTime(dateValue);
+    }
+  }
+
+  // Devolver valor original formateado
+  return strValue;
 };
 
 /**
@@ -200,7 +314,7 @@ export const transformTraceabilityListFromBackend = (backendData) => {
   return backendData.map(item => ({
     id: item.traceabilityId,
     userName: item.userFullName,
-    userRole: item.userPosition,
+    userRole: item.userRole || 'N/A',
     dateTime: item.dateAndHour,
     activityType: item.activityTypeLabel
   }));
@@ -239,7 +353,7 @@ export const transformTraceabilityDetailFromBackend = (backendDetail) => {
     
     // Usuario que realizó la actividad
     userName: userInfo?.fullName,
-    userRole: userInfo?.position,
+    userRole: userInfo?.role || 'N/A',
     userId: userInfo?.userId,
     
     // Tipo de entidad
@@ -253,14 +367,14 @@ export const transformTraceabilityDetailFromBackend = (backendDetail) => {
     
     affectedUserName: affectedUserInfo?.fullName,
     affectedUserUsername: affectedUserInfo?.username,
-    affectedUserRole: affectedUserInfo?.position,
+    affectedUserRole: affectedUserInfo?.role || 'N/A',
     affectedUserEmail: affectedUserInfo?.email,
     
-    resultPrediction: resultInfo?.prediction,
-    resultConfidence: resultInfo?.confidencePercentage,
     resultStatus: resultInfo?.status,
     resultDateTime: resultInfo?.dateAndHour,
     resultObservations: resultInfo?.observations,
+    predictionsCount: resultInfo?.predictionsCount,
+    predictions: resultInfo?.predictions || [],
     
     // Campos modificados (array de cambios)
     fieldChanges: fieldChanges || []

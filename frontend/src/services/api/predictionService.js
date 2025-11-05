@@ -9,6 +9,7 @@
  */
 
 import axios from 'axios';
+import { getFormattedClassName, ClassificationLevel } from '../../config/classMapping';
 
 const PREDICTION_API_URL = process.env.REACT_APP_PREDICTION_API_URL;
 const PREDICTION_API_KEY = process.env.REACT_APP_API_KEY;
@@ -24,23 +25,24 @@ const predictionClient = axios.create({
 });
 
 /**
- * Mapea las clases de la API a nombres de patrones más amigables
+ * Extrae información de nivel de clasificación de la respuesta del API
+ * @param {Object} data - Respuesta de la API de predicción
+ * @returns {Object} Información de nivel y clase predicha
  */
-const CLASS_PATTERNS_MAP = {
-  'CITOPLASMATICO': 'Citoplasmático',
-  'MITOTICO': 'Mitótico', 
-  'NEGATIVO': 'Negativo',
-  'NUCLEAR': 'Nuclear'
-};
-
-/**
- * Determina el resultado de la predicción basado en la confianza
- */
-const getPredictionResult = (prediction, confidence) => {
-  if (prediction === 'NEGATIVO') return 'NEGATIVO';
-  if (confidence >= 0.7) return 'POSITIVO';
-  if (confidence >= 0.5) return 'PROBABLE';
-  return 'INCIERTO';
+const extractClassificationInfo = (data) => {
+  // Determinar el nivel de clasificación basado en la respuesta
+  let level = ClassificationLevel.GENERAL;
+  let prediction = data.prediction || 'DESCONOCIDO';
+  
+  // Si hay información de clasificación jerárquica en la respuesta
+  if (data.classification_level) {
+    level = data.classification_level;
+  } else if (data.final_prediction) {
+    prediction = data.final_prediction;
+    level = data.final_level || ClassificationLevel.GENERAL;
+  }
+  
+  return { level, prediction };
 };
 
 /**
@@ -78,23 +80,25 @@ export const predictImages = async (imageFiles, analysisType = 'anas') => {
             throw new Error(data.error || 'Error en el procesamiento');
           }
           
-          // Formatear los datos para compatibilidad con AnalysisResults
+          // Extraer información de clasificación
+          const { level, prediction } = extractClassificationInfo(data);
+          
+          // Formatear el nombre de la clase con código AC
+          const formattedPattern = getFormattedClassName(prediction, level);
+          
+          // Obtener porcentaje de confianza
           const confidence = data.confidence || 0;
           const confidencePercentage = data.confidence_percentage || Math.round(confidence * 100);
-          const prediction = data.prediction || 'DESCONOCIDO';
-          const patternName = CLASS_PATTERNS_MAP[prediction] || prediction;
-          const result = getPredictionResult(prediction, confidence);
           
           return {
             fileName: file.name,
             imageUrl: URL.createObjectURL(file),
-            prediction: result,
             confidence: confidencePercentage,
-            pattern: patternName,
-            details: `Análisis completado: ${patternName} (${confidencePercentage}% confianza)`,
+            formattedPattern: formattedPattern,
             rawResponse: data,
-            // Datos adicionales de la API
+            // Datos adicionales para el backend
             classifierPrediction: prediction,
+            classificationLevel: level,
             patchStatistics: data.patch_statistics || null,
             classProbabilities: data.class_probabilities || null
           };
@@ -113,9 +117,8 @@ export const predictImages = async (imageFiles, analysisType = 'anas') => {
           return {
             fileName: file.name,
             imageUrl: URL.createObjectURL(file),
-            prediction: 'ERROR',
             confidence: 0,
-            pattern: 'Error en procesamiento',
+            formattedPattern: 'Error en procesamiento',
             details: `Error: ${errorMessage}`,
             error: true
           };

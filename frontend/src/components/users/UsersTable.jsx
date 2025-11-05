@@ -1,6 +1,6 @@
 import React from 'react';
 import { colors } from '../../config/colors';
-import { Edit, Trash2, User } from 'lucide-react';
+import { Edit, UserX, User } from 'lucide-react';
 
 /**
  * Tabla de usuarios del sistema
@@ -45,37 +45,31 @@ const UsersTable = ({ users, onEdit, onDelete }) => {
           <tr>
             <th 
               className="px-3 py-3 text-left text-sm font-semibold text-gray-700"
-              style={{ width: '20%' }}
+              style={{ width: '25%' }}
             >
               Usuario
             </th>
             <th 
               className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
-              style={{ width: '22%' }}
+              style={{ width: '30%' }}
             >
               Email
             </th>
             <th 
               className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
-              style={{ width: '16%' }}
-            >
-              Cargo
-            </th>
-            <th 
-              className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
-              style={{ width: '14%' }}
+              style={{ width: '18%' }}
             >
               Rol
             </th>
             <th 
               className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
-              style={{ width: '18%' }}
+              style={{ width: '20%' }}
             >
               Última sesión
             </th>
             <th 
               className="px-3 py-3 text-center text-sm font-semibold text-gray-700"
-              style={{ width: '10%' }}
+              style={{ width: '7%' }}
             >
               Acciones
             </th>
@@ -99,11 +93,6 @@ const UsersTable = ({ users, onEdit, onDelete }) => {
               <td className="px-3 py-3 text-center">
                 <div className="text-sm truncate" style={{ color: colors.text.primary }}>
                   {user.email}
-                </div>
-              </td>
-              <td className="px-3 py-3 text-center">
-                <div className="text-sm break-words" style={{ color: colors.text.primary }}>
-                  {user.position}
                 </div>
               </td>
               <td className="px-3 py-3 text-center">
@@ -137,9 +126,9 @@ const UsersTable = ({ users, onEdit, onDelete }) => {
                     onClick={() => onDelete(user)}
                     className="p-2 rounded-md transition-colors hover:bg-red-50"
                     style={{ color: colors.state.error }}
-                    title="Eliminar usuario"
+                    title="Inactivar usuario"
                   >
-                    <Trash2 size={18} />
+                    <UserX size={18} />
                   </button>
                 </div>
               </td>

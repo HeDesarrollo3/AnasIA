@@ -58,25 +58,29 @@ export const formatDateTime = (dateTime) => {
 
 /**
  * Transforma un resultado del backend al formato esperado por el frontend
- * 
+ *
  * @param {Object} backendResult - Resultado desde el backend (ResultListDto)
  * @returns {Object} Resultado en formato frontend
- * 
+ *
  * Formato backend (ResultListDto):
  * {
  *   resultId: number,
  *   dateAndHour: Date,
- *   prediction: string,
- *   confidencePercentage: number,
  *   status: 'PENDING' | 'VERIFIED',
  *   patient: {
  *     patientId: number,
  *     fullName: string,
  *     documentType: 'CC' | 'TI' | 'CE' | 'PASSPORT',
  *     documentNumber: string
- *   }
+ *   },
+ *   user: {
+ *     userId: number,
+ *     fullName: string,
+ *     username: string
+ *   },
+ *   predictionsCount: number
  * }
- * 
+ *
  * Formato frontend:
  * {
  *   id: number,
@@ -89,30 +93,45 @@ export const formatDateTime = (dateTime) => {
  *   pattern: string,
  *   resultType: string,
  *   status: string,
+ *   userFullName: string,
+ *   username: string,
  *   images: Array
  * }
  */
 export const transformBackendResultToFrontend = (backendResult) => {
   if (!backendResult) return null;
-  
-  const prediction = backendResult.prediction || '';
-  
+
+  // Determinar el patrón y resultado basado en el conteo de predicciones
+  const count = backendResult.predictionsCount || 0;
+  const pattern = count > 0 ? `${count} ${count === 1 ? 'imagen' : 'imágenes'}` : 'Sin imágenes';
+  const result = count > 0 ? 'Pendiente de verificación' : 'N/A';
+
   return {
     id: backendResult.resultId,
     patientName: backendResult.patient?.fullName || 'N/A',
     cedula: backendResult.patient?.documentNumber || 'N/A',
+    documentType: backendResult.patient?.documentType || 'CC',
     dateTime: formatDateTime(backendResult.dateAndHour),
     testType: "ANA's", // Por ahora todos son ANA's
-    result: getResultStatus(prediction),
-    confidence: backendResult.confidencePercentage || 0,
-    pattern: prediction,
-    resultType: getResultType(prediction),
+    result: result, // Mostrar estado basado en conteo
+    confidence: 0, // No disponible en lista
+    pattern: pattern, // Mostrar conteo de imágenes
+    resultType: count > 0 ? 'warning' : 'info', // warning (amarillo) si hay predicciones
     status: backendResult.status,
-    images: [], // Las imágenes se cargan bajo demanda
-    
+    predictionsCount: count,
+
+    // Información del usuario que realizó el examen
+    userFullName: backendResult.user?.fullName || 'N/A',
+    username: backendResult.user?.username || 'N/A',
+    userId: backendResult.user?.userId,
+
     // Datos adicionales que pueden ser útiles
     patientId: backendResult.patient?.patientId,
-    documentType: backendResult.patient?.documentType
+
+    // Información de contacto del paciente
+    patientEmail: backendResult.patient?.email,
+    patientPhoneNumber: backendResult.patient?.phoneNumber,
+    patientPhonePrefix: backendResult.patient?.phonePrefix
   };
 };
 

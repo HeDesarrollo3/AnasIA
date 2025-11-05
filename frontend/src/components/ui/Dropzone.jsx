@@ -42,11 +42,7 @@ const Dropzone = ({
     }
   };
 
-  const handleButtonClick = () => {
-    fileInputRef.current?.click();
-  };
-
-    return (
+  return (
     <div
         className={`border-2 border-dashed rounded-lg p-10 text-center transition-all duration-300 ease-in-out ${
         isDragOver 

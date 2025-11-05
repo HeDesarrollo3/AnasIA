@@ -3,47 +3,58 @@ import { colors } from '../../config/colors';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import ModalBase from '../ui/ModalBase';
-import ResultWithPattern from '../ui/ResultWithPattern';
+import LoadingSpinner from '../ui/LoadingSpinner';
 import { FileText } from 'lucide-react';
+import { getFormattedClassName } from '../../config/classMapping';
+import { getConfidenceBadgeType, formatConfidenceText, getPredictionClassBadgeType } from '../../config/confidenceConfig';
+import { formatFieldValue, getValidationBadgeType } from '../../services/utils/traceabilityUtils';
+import { formatDilution, formatDocumentWithNumber, formatGender } from '../../services/utils/constants';
 
 /**
  * Modal para mostrar los detalles completos de un examen pendiente de verificación
- * Usa el diseño base reutilizable
+ * Muestra todas las predicciones individuales con sus imágenes
  */
-const ExamDetailModal = ({ exam, onClose, onVerify }) => {
-  if (!exam) return null;
+const ExamDetailModal = ({ exam, onClose, onVerify, isLoading = false }) => {
+  if (!exam && !isLoading) return null;
 
   return (
     <ModalBase
-      isOpen={!!exam}
+      isOpen={!!exam || isLoading}
       onClose={onClose}
       title="Detalles del Examen"
       subtitle="Examen pendiente de verificación profesional"
       icon={FileText}
       maxWidth="max-w-4xl"
       footer={
-        <div className="flex justify-end gap-3">
-          <Button
-            variant="secondary"
-            onClick={onClose}
-          >
-            Cerrar
-          </Button>
-          {onVerify && (
+        !isLoading && exam && (
+          <div className="flex justify-end gap-3">
             <Button
-              variant="primary"
-              onClick={() => {
-                onVerify(exam.id);
-                onClose();
-              }}
+              variant="secondary"
+              onClick={onClose}
             >
-              Verificar Examen
+              Cerrar
             </Button>
-          )}
-        </div>
+            {onVerify && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  onVerify(exam.resultId);
+                  onClose();
+                }}
+              >
+                Verificar Examen
+              </Button>
+            )}
+          </div>
+        )
       }
     >
-      <div className="px-8 py-6">
+      {isLoading ? (
+        <div className="flex justify-center items-center py-20">
+          <LoadingSpinner />
+        </div>
+      ) : (
+        <div className="px-8 py-6">
         {/* Información del Examen */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
@@ -61,16 +72,18 @@ const ExamDetailModal = ({ exam, onClose, onVerify }) => {
                 Fecha y Hora
               </label>
               <p className="text-base mt-1" style={{ color: colors.text.primary }}>
-                {exam.dateTime}
+                {exam.dateAndHour ? new Date(exam.dateAndHour).toLocaleString('es-CO') : '-'}
               </p>
             </div>
             <div>
               <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
-                Tipo de Prueba
+                Estado
               </label>
-              <p className="text-base mt-1" style={{ color: colors.text.primary }}>
-                {exam.testType}
-              </p>
+              <div className="mt-1">
+                <Badge type={getValidationBadgeType(exam.status)}>
+                  {formatFieldValue('status', exam.status)}
+                </Badge>
+              </div>
             </div>
           </div>
         </div>
@@ -92,88 +105,51 @@ const ExamDetailModal = ({ exam, onClose, onVerify }) => {
                 Nombre Completo
               </label>
               <p className="text-base mt-1" style={{ color: colors.text.primary }}>
-                {exam.patientName}
+                {exam.patient?.fullName || '-'}
               </p>
             </div>
             <div>
               <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
-                Cédula
+                Documento
               </label>
               <p className="text-base mt-1" style={{ color: colors.text.primary }}>
-                {exam.cedula}
+                {formatDocumentWithNumber(exam.patient?.documentType, exam.patient?.documentNumber)}
               </p>
             </div>
-          </div>
-        </div>
-
-        {/* Resultado de la Clasificación */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <div 
-              className="w-1 h-5 rounded-full"
-              style={{ backgroundColor: colors.primary.red }}
-            />
-            <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
-              Resultado de la Clasificación
-            </h4>
-          </div>
-          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center">
-                <label className="text-sm font-medium block mb-2" style={{ color: colors.text.secondary }}>
-                  Patrón Detectado
+            {exam.patient?.gender && (
+              <div>
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Género
                 </label>
-                <p className="text-lg font-semibold" style={{ color: colors.text.primary }}>
-                  {exam.pattern}
+                <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                  {formatGender(exam.patient.gender)}
                 </p>
               </div>
-              <div className="text-center">
-                <label className="text-sm font-medium block mb-2" style={{ color: colors.text.secondary }}>
-                  Resultado
+            )}
+            {exam.patient?.email && (
+              <div>
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Email
                 </label>
-                <Badge type={exam.resultType}>
-                  {exam.result}
-                </Badge>
+                <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                  {exam.patient.email}
+                </p>
               </div>
-              <div className="text-center">
-                <label className="text-sm font-medium block mb-2" style={{ color: colors.text.secondary }}>
-                  Confianza
+            )}
+            {exam.patient?.phoneNumber && (
+              <div>
+                <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                  Teléfono
                 </label>
-                <div className="flex items-center justify-center">
-                  <div className="relative w-16 h-16">
-                    <svg className="transform -rotate-90 w-16 h-16">
-                      <circle
-                        cx="32"
-                        cy="32"
-                        r="28"
-                        stroke="#e5e7eb"
-                        strokeWidth="6"
-                        fill="none"
-                      />
-                      <circle
-                        cx="32"
-                        cy="32"
-                        r="28"
-                        stroke={exam.confidence >= 90 ? '#10b981' : exam.confidence >= 80 ? '#f59e0b' : '#ef4444'}
-                        strokeWidth="6"
-                        fill="none"
-                        strokeDasharray={`${(exam.confidence / 100) * 175.93} 175.93`}
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-sm font-bold" style={{ color: colors.text.primary }}>
-                        {exam.confidence}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                  {exam.patient.phonePrefix || ''} {exam.patient.phoneNumber}
+                </p>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
-        {/* Imágenes Analizadas */}
+        {/* Predicciones Individuales */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-4">
             <div 
@@ -181,35 +157,69 @@ const ExamDetailModal = ({ exam, onClose, onVerify }) => {
               style={{ backgroundColor: colors.primary.red }}
             />
             <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
-              Imágenes Analizadas
+              Predicciones por Imagen ({exam.predictions?.length || 0})
             </h4>
           </div>
-          {exam.images && exam.images.length > 0 ? (
+          {exam.predictions && exam.predictions.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {exam.images.map((image, index) => (
+              {exam.predictions.map((prediction, index) => (
                 <div 
-                  key={index} 
-                  className="relative border border-gray-200 rounded-lg p-2 hover:shadow-md transition-shadow"
+                  key={prediction.predictionId || index} 
+                  className="border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow"
                 >
-                  <div className="aspect-square bg-gray-100 rounded-md mb-2 overflow-hidden">
-                    <img
-                      src={image.url || image}
-                      alt={`Imagen ${index + 1}`}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2U1ZTdlYiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjE4IiBmaWxsPSIjOWNhM2FmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+SW1hZ2VuIG5vIGRpc3BvbmlibGU8L3RleHQ+PC9zdmc+';
-                      }}
-                    />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-medium" style={{ color: colors.text.primary }}>
-                      Imagen {index + 1}
-                    </p>
-                    {image.name && (
-                      <p className="text-xs truncate" style={{ color: colors.text.secondary }} title={image.name}>
-                        {image.name}
+                  {/* Información de la Predicción (sin imagen) */}
+                  <div className="space-y-2">
+                    {/* Nombre del archivo */}
+                    <div>
+                      <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                        Archivo
+                      </label>
+                      <p className="text-sm font-medium" style={{ color: colors.text.primary }}>
+                        {prediction.imagePath || `Imagen ${index + 1}`}
                       </p>
-                    )}
+                    </div>
+
+                    {/* Predicción */}
+                    <div>
+                      <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                        Predicción
+                      </label>
+                      <Badge type={getPredictionClassBadgeType(prediction.prediction)}>
+                        {getFormattedClassName(prediction.prediction)}
+                      </Badge>
+                    </div>
+
+                    {/* Confianza */}
+                    <div>
+                      <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                        Confianza
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="h-2 rounded-full transition-all"
+                            style={{ 
+                              width: `${prediction.confidencePercentage}%`,
+                              backgroundColor: prediction.confidencePercentage >= 90 ? '#10b981' : 
+                                             prediction.confidencePercentage >= 80 ? '#f59e0b' : '#ef4444'
+                            }}
+                          />
+                        </div>
+                        <Badge type={getConfidenceBadgeType(prediction.confidencePercentage)}>
+                          {formatConfidenceText(prediction.confidencePercentage)}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    {/* Dilución */}
+                    <div>
+                      <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                        Dilución
+                      </label>
+                      <p className="text-sm font-semibold" style={{ color: colors.text.primary }}>
+                        {formatDilution(prediction.dilution)}
+                      </p>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -231,12 +241,33 @@ const ExamDetailModal = ({ exam, onClose, onVerify }) => {
                 />
               </svg>
               <p className="text-sm" style={{ color: colors.text.secondary }}>
-                No hay imágenes disponibles para este examen
+                No hay predicciones disponibles para este examen
               </p>
             </div>
           )}
         </div>
-      </div>
+
+        {/* Observaciones */}
+        {exam.observations && (
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div 
+                className="w-1 h-5 rounded-full"
+                style={{ backgroundColor: colors.primary.red }}
+              />
+              <h4 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                Observaciones
+              </h4>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+              <p className="text-sm" style={{ color: colors.text.primary }}>
+                {exam.observations}
+              </p>
+            </div>
+          </div>
+        )}
+        </div>
+      )}
     </ModalBase>
   );
 };

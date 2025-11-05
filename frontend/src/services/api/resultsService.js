@@ -163,14 +163,14 @@ const resultsService = {
    * @param {Object} batchData - Datos del batch de resultados
    * @param {number} batchData.patientId - ID del paciente
    * @param {number} batchData.userId - ID del usuario que crea los resultados
-   * @param {Array} batchData.results - Array de resultados individuales
-   * @param {string} batchData.results[].prediction - Predicción (NUCLEAR, MITOTICO, NEGATIVO, CITOPLASMATICO)
-   * @param {number} batchData.results[].confidencePercentage - Porcentaje de confianza (0-100)
-   * @param {string} batchData.results[].status - Estado (PENDING, VERIFIED)
-   * @param {string} batchData.results[].fileName - Nombre del archivo de imagen
-   * @param {string} batchData.results[].imagePath - Ruta de la imagen (opcional)
+   * @param {Array} batchData.predictions - Array de predicciones individuales
+   * @param {string} batchData.predictions[].prediction - Predicción (NUCLEAR, MITOTICO, NEGATIVO, CITOPLASMATICO)
+   * @param {number} batchData.predictions[].confidencePercentage - Porcentaje de confianza (0-100)
+   * @param {string} batchData.predictions[].dilution - Dilución de la muestra (5, 10, 15, 20)
+   * @param {string} batchData.predictions[].imagePath - Ruta completa o relativa de la imagen
    * @param {string} batchData.observations - Observaciones generales (opcional)
-   * @returns {Promise<Object[]>} Array de resultados creados
+   * @param {string} batchData.status - Estado del resultado (PENDING, CORRECTED, VERIFIED) (opcional)
+   * @returns {Promise<Object>} Resultado creado con todas las predicciones
    */
   crearResultadosBatch: async (batchData) => {
     try {

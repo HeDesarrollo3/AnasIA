@@ -2,19 +2,20 @@ import React, { useState } from 'react';
 import { colors } from '../../config/colors';
 import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
-import ResultWithPattern from '../../components/ui/ResultWithPattern';
 import ExamDetailModal from '../../components/common/ExamDetailModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import EmptyState from '../../components/ui/EmptyState';
 import SearchInput from '../../components/ui/SearchInput';
 import useNotificaciones from '../../hooks/useNotificaciones';
 import useResults from '../../hooks/useResults';
+import resultsService from '../../services/api/resultsService';
 import { transformBackendResultsToFrontend } from '../../services/utils/resultsUtils';
 import { includesIgnoringAccents } from '../../services/utils/stringUtils';
 
 const DashboardHome = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedExam, setSelectedExam] = useState(null);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const { mostrarExito, mostrarError } = useNotificaciones();
 
   // Hook para obtener resultados pendientes del backend
@@ -72,8 +73,23 @@ const DashboardHome = () => {
     }
   };
 
-  const handleViewDetails = (exam) => {
-    setSelectedExam(exam);
+  /**
+   * Carga los detalles completos del examen incluyendo predicciones
+   */
+  const handleViewDetails = async (exam) => {
+    setIsLoadingDetails(true);
+    try {
+      // Cargar detalles completos desde el backend
+      const examDetails = await resultsService.obtenerResultadoPorId(exam.id);
+      setSelectedExam(examDetails);
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || 'No se pudieron cargar los detalles del examen.';
+      mostrarError(errorMessage, {
+        titulo: 'Error al cargar detalles'
+      });
+    } finally {
+      setIsLoadingDetails(false);
+    }
   };
 
   const handleCloseModal = () => {
@@ -142,7 +158,7 @@ const DashboardHome = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr 
+                  <tr
                     style={{ backgroundColor: 'rgba(154, 38, 43, 0.1)' }}
                   >
                     <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
@@ -152,10 +168,10 @@ const DashboardHome = () => {
                       Documento
                     </th>
                     <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                      Fecha y Hora
+                      Teléfono/Correo
                     </th>
                     <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                      Resultado
+                      Fecha y Hora
                     </th>
                     <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
                       Acciones
@@ -164,20 +180,9 @@ const DashboardHome = () => {
                 </thead>
                 <tbody>
                   {filteredResults.map((item) => (
-                    <tr 
+                    <tr
                       key={item.id}
-                      className="border-b transition-colors hover:bg-red-25"
-                      style={{
-                        ':hover': {
-                          backgroundColor: 'rgba(154, 38, 43, 0.05)'
-                        }
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(154, 38, 43, 0.05)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
+                      className="border-b transition-colors hover:bg-gray-50"
                     >
                       <td className="py-3 px-4 text-sm text-gray-700 text-left">
                         {item.patientName}
@@ -185,15 +190,34 @@ const DashboardHome = () => {
                       <td className="py-3 px-4 text-sm text-gray-700 text-center">
                         ({item.documentType}) {item.cedula}
                       </td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-col items-center gap-1">
+                          {item.patientEmail && item.patientPhoneNumber ? (
+                            <>
+                              <div className="text-sm truncate" style={{ color: colors.text.dark }}>
+                                {item.patientEmail}
+                              </div>
+                              <div className="text-sm truncate" style={{ color: colors.text.secondary }}>
+                                {item.patientPhonePrefix} {item.patientPhoneNumber}
+                              </div>
+                            </>
+                          ) : item.patientEmail ? (
+                            <div className="text-sm truncate" style={{ color: colors.text.dark }}>
+                              {item.patientEmail}
+                            </div>
+                          ) : item.patientPhoneNumber ? (
+                            <div className="text-sm truncate" style={{ color: colors.text.dark }}>
+                              {item.patientPhonePrefix} {item.patientPhoneNumber}
+                            </div>
+                          ) : (
+                            <div className="text-sm" style={{ color: colors.text.secondary }}>
+                              -
+                            </div>
+                          )}
+                        </div>
+                      </td>
                       <td className="py-3 px-4 text-sm text-gray-700 text-center">
                         {item.dateTime}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-center">
-                        <ResultWithPattern 
-                          pattern={item.pattern}
-                          result={item.result}
-                          confidence={item.confidence}
-                        />
                       </td>
                       <td className="py-3 px-4 text-sm text-center">
                         <Button
@@ -228,6 +252,7 @@ const DashboardHome = () => {
         exam={selectedExam}
         onClose={handleCloseModal}
         onVerify={handleVerify}
+        isLoading={isLoadingDetails}
       />
     </div>
   );

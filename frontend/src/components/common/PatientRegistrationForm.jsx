@@ -207,7 +207,7 @@ const PatientRegistrationForm = ({ onSuccess, onPatientCreated }) => {
             <div className="flex items-end">
               <Button
                 type="button"
-                variant="secondary"
+                variant="primary"
                 onClick={handleSearchPatient}
                 disabled={!valores.documentType || !valores.documentNumber}
                 className="w-full"
@@ -226,7 +226,7 @@ const PatientRegistrationForm = ({ onSuccess, onPatientCreated }) => {
             Información Personal
           </h3>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <ModalInput
               icon={User}
               label="Nombre Completo"

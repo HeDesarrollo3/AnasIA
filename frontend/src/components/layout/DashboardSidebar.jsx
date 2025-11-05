@@ -9,38 +9,56 @@ const DashboardSidebar = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const { usuario, cerrarSesion } = useAuth();
 
-  const menuItems = [
+  const allMenuItems = [
     {
       id: 'inicio',
       label: 'Inicio',
       path: '/dashboard/inicio',
-      icon: <Icon name="home" size="md" className="text-gray-600" />
+      icon: <Icon name="home" size="md" className="text-gray-600" />,
+      allowedRoles: ['ADMIN', 'ESTANDAR'] // Visible para todos
     },
     {
       id: 'anas',
       label: "ANA's",
       path: '/dashboard/anas',
-      icon: <Icon name="ana" size="md" className="text-gray-600" />
+      icon: <Icon name="ana" size="md" className="text-gray-600" />,
+      allowedRoles: ['ADMIN', 'ESTANDAR'] // Visible para todos
     },
     {
       id: 'reportes',
       label: 'Reportes',
       path: '/dashboard/reportes',
-      icon: <Icon name="reportes" size="md" className="text-gray-600" />
+      icon: <Icon name="reportes" size="md" className="text-gray-600" />,
+      allowedRoles: ['ADMIN', 'ESTANDAR'] // Visible para todos
     },
     {
       id: 'trazabilidad',
       label: 'Trazabilidad',
       path: '/dashboard/trazabilidad',
-      icon: <Icon name="trazabilidad" size="md" className="text-gray-600" />
+      icon: <Icon name="trazabilidad" size="md" className="text-gray-600" />,
+      allowedRoles: ['ADMIN'] // Solo visible para admin
+    },
+    {
+      id: 'analisis',
+      label: 'Dashboard de Análisis',
+      path: '/dashboard/analisis',
+      icon: <Icon name="reportes" size="md" className="text-gray-600" />,
+      allowedRoles: ['ADMIN'] // Solo visible para admin
     },
     {
       id: 'gestion-usuarios',
       label: 'Gestión de Usuarios',
       path: '/dashboard/gestion-usuarios',
-      icon: <Icon name="usuarios" size="md" className="text-gray-600" />
+      icon: <Icon name="usuarios" size="md" className="text-gray-600" />,
+      allowedRoles: ['ADMIN'] // Solo visible para admin
     }
   ];
+
+  // Filtrar menú según el rol del usuario
+  const menuItems = allMenuItems.filter(item => {
+    const userRole = usuario?.role;
+    return item.allowedRoles.includes(userRole);
+  });
 
   const handleLogout = async () => {
     try {

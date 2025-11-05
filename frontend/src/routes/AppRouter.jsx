@@ -6,6 +6,7 @@ import DashboardHome from '../pages/Dashboard/DashboardHome';
 import DashboardAnas from '../pages/Dashboard/DashboardAnas';
 import DashboardReports from '../pages/Dashboard/DashboardReports';
 import DashboardTraceability from '../pages/Dashboard/DashboardTraceability';
+import DashboardAnalytics from '../pages/Dashboard/DashboardAnalytics';
 import DashboardUserManagement from '../pages/Dashboard/DashboardUserManagement';
 import NotFoundPage from '../pages/NotFound/NotFoundPage';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -63,6 +64,7 @@ const AppRouter = () => {
           <Route path="anas" element={<DashboardAnas />} />
           <Route path="reportes" element={<DashboardReports />} />
           <Route path="trazabilidad" element={<DashboardTraceability />} />
+          <Route path="analisis" element={<DashboardAnalytics />} />
           <Route path="gestion-usuarios" element={<DashboardUserManagement />} />
         </Route>
         

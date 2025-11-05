@@ -6,6 +6,7 @@ import EmptyState from '../ui/EmptyState';
 import { 
   formatDateTime
 } from '../../services/utils/traceabilityUtils';
+import { formatRoleBackendToFrontend } from '../../services/utils/constants';
 
 /**
  * Determina el tipo de badge según el tipo de actividad
@@ -73,7 +74,7 @@ const TraceabilityTable = ({ data, onViewDetails }) => {
             >
               <td className="py-3 px-4 text-sm">
                 <div className="text-gray-700 font-medium">{record.userName}</div>
-                <div className="text-xs text-gray-400">{record.userRole || 'Analista'}</div>
+                <div className="text-xs text-gray-400">{formatRoleBackendToFrontend(record.userRole) || 'Analista'}</div>
               </td>
               <td className="py-3 px-4 text-sm text-gray-600 text-center">
                 {formatDateTime(record.dateTime)}

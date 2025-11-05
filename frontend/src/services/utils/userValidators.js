@@ -9,7 +9,6 @@
  * - fullName: 1-100 caracteres
  * - email: formato válido, máximo 100 caracteres
  * - password: 8-255 caracteres
- * - position: 1-100 caracteres
  * - professionalCard: 1-50 caracteres
  * - role: 'ADMIN' o 'ESTANDAR'
  * 
@@ -17,6 +16,13 @@
  * - Todos los campos son opcionales
  * - Si se envían, deben cumplir las mismas validaciones
  */
+
+import { 
+  formatRoleBackendToFrontend as roleBToF,
+  formatRoleFrontendToBackend as roleFToB,
+  formatUserStatusBackendToFrontend as statusBToF,
+  formatUserStatusFrontendToBackend as statusFToB
+} from './constants';
 
 /**
  * Valida el nombre de usuario
@@ -125,26 +131,8 @@ export const validarPasswordConfirm = (password, confirmPassword) => {
 };
 
 /**
- * Valida el cargo/posición
- * Regla: 1-100 caracteres
- */
-export const validarPosition = (position) => {
-  if (!position || position.trim() === '') {
-    return 'El cargo es obligatorio';
-  }
-  
-  const trimmed = position.trim();
-  
-  if (trimmed.length > 100) {
-    return 'El cargo debe tener máximo 100 caracteres';
-  }
-  
-  return null;
-};
-
-/**
  * Valida la tarjeta profesional
- * Regla: 1-50 caracteres (opcional en creación)
+ * Regla: 1-50 caracteres (obligatoria en creación, opcional en actualización)
  */
 export const validarProfessionalCard = (professionalCard) => {
   if (!professionalCard || professionalCard.trim() === '') {
@@ -162,13 +150,14 @@ export const validarProfessionalCard = (professionalCard) => {
 
 /**
  * Valida el rol del usuario
- * Regla: debe ser 'ADMIN' o 'ESTANDAR'
+ * Acepta tanto formato frontend ('Administrador', 'Estándar') como backend ('ADMIN', 'ESTANDAR')
  */
 export const validarRole = (role) => {
-  const rolesValidos = ['ADMIN', 'ESTANDAR'];
+  const rolesValidosFrontend = ['Administrador', 'Estándar'];
+  const rolesValidosBackend = ['ADMIN', 'ESTANDAR'];
   
-  if (role && !rolesValidos.includes(role)) {
-    return 'Rol inválido. Debe ser: ADMIN o ESTANDAR';
+  if (role && !rolesValidosFrontend.includes(role) && !rolesValidosBackend.includes(role)) {
+    return 'Rol inválido';
   }
   
   return null;
@@ -176,14 +165,26 @@ export const validarRole = (role) => {
 
 /**
  * Valida el estado activo
- * Regla: debe ser un booleano
+ * Acepta tanto formato frontend ('Activo', 'Inactivo') como backend (boolean)
  */
 export const validarIsActive = (isActive) => {
-  if (isActive !== undefined && typeof isActive !== 'boolean') {
-    return 'El estado activo debe ser un valor booleano';
+  const estadosValidosFrontend = ['Activo', 'Inactivo'];
+  
+  if (isActive === undefined || isActive === null) {
+    return null;
   }
   
-  return null;
+  // Permitir booleanos (formato backend)
+  if (typeof isActive === 'boolean') {
+    return null;
+  }
+  
+  // Permitir strings (formato frontend)
+  if (typeof isActive === 'string' && estadosValidosFrontend.includes(isActive)) {
+    return null;
+  }
+  
+  return 'Estado inválido';
 };
 
 /**
@@ -196,7 +197,6 @@ export const validadoresCrearUsuario = {
   email: validarEmail,
   password: validarPassword,
   confirmPassword: (valor, valores) => validarPasswordConfirm(valores.password, valor),
-  position: validarPosition,
   professionalCard: validarProfessionalCard,
   role: validarRole,
 };
@@ -206,40 +206,23 @@ export const validadoresCrearUsuario = {
  * Todos los campos son opcionales, pero si se envían deben ser válidos
  */
 export const validadoresActualizarUsuario = {
-  fullName: (valor) => valor ? validarFullName(valor) : null,
-  email: (valor) => valor ? validarEmail(valor) : null,
-  position: (valor) => valor ? validarPosition(valor) : null,
-  professionalCard: (valor) => valor ? validarProfessionalCard(valor) : null,
-  role: validarRole,
-  isActive: validarIsActive,
+  fullName: (valor) => (valor && valor.trim()) ? validarFullName(valor) : null,
+  email: (valor) => (valor && valor.trim()) ? validarEmail(valor) : null,
+  professionalCard: (valor) => (valor && valor.trim()) ? validarProfessionalCard(valor) : null,
+  role: (valor) => valor ? validarRole(valor) : null,
+  status: (valor) => valor ? validarIsActive(valor) : null,
 };
 
 /**
  * Mapeo de roles del backend al frontend y viceversa
+ * AHORA USA CONSTANTES CENTRALIZADAS
  */
-export const roleFrontendToBackend = (roleFrontend) => {
-  const mapping = {
-    'Administrador': 'ADMIN',
-    'Estándar': 'ESTANDAR',
-  };
-  return mapping[roleFrontend] || roleFrontend;
-};
-
-export const roleBackendToFrontend = (roleBackend) => {
-  const mapping = {
-    'ADMIN': 'Administrador',
-    'ESTANDAR': 'Estándar',
-  };
-  return mapping[roleBackend] || roleBackend;
-};
+export const roleFrontendToBackend = roleFToB;
+export const roleBackendToFrontend = roleBToF;
 
 /**
  * Mapeo de estado del backend al frontend y viceversa
+ * AHORA USA CONSTANTES CENTRALIZADAS
  */
-export const statusFrontendToBackend = (statusFrontend) => {
-  return statusFrontend === 'Activo';
-};
-
-export const statusBackendToFrontend = (isActive) => {
-  return isActive ? 'Activo' : 'Inactivo';
-};
+export const statusFrontendToBackend = statusFToB;
+export const statusBackendToFrontend = statusBToF;

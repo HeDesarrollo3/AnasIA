@@ -125,28 +125,28 @@ const VerifyResultsModal = ({
       onClose={handleClose}
       title={showCorrectionForm ? 'Corregir Clasificación' : '¿Desea confirmar la clasificación?'}
       icon={showCorrectionForm ? FileEdit : CheckCircle}
-      maxWidth="max-w-4xl"
+      maxWidth={showCorrectionForm ? "max-w-4xl" : "max-w-md"}
       closeOnOverlayClick={!showCorrectionForm}
     >
-      <div className="px-8 py-6">
+      <div className={showCorrectionForm ? "px-8 py-6" : "px-6 py-4"}>
         {!showCorrectionForm ? (
           /* Vista inicial: Pregunta de confirmación */
-          <div className="text-center py-6">
+          <div className="text-center py-4">
             <div 
-              className="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4"
+              className="mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-3"
               style={{ backgroundColor: `${colors.primary.red}15` }}
             >
-              <AlertCircle size={32} style={{ color: colors.primary.red }} />
+              <AlertCircle size={24} style={{ color: colors.primary.red }} />
             </div>
             
-            <p className="text-gray-700 text-lg mb-2">
+            <p className="text-gray-700 text-base mb-2">
               Se han analizado {results.length} imagen{results.length !== 1 ? 'es' : ''}
             </p>
-            <p className="text-gray-600 text-sm mb-8">
+            <p className="text-gray-600 text-sm mb-6">
               ¿Los resultados de la clasificación son correctos?
             </p>
 
-            <div className="flex gap-4 justify-center">
+            <div className="flex gap-3 justify-center">
               <Button
                 variant="secondary"
                 onClick={handleShowCorrection}
@@ -271,7 +271,7 @@ const VerifyResultsModal = ({
       {/* Footer con botones */}
       {showCorrectionForm && (
         <div 
-          className="px-8 py-4 border-t flex justify-end gap-3"
+          className="px-6 py-3 border-t flex justify-end gap-3"
           style={{ 
             backgroundColor: colors.background.light,
             borderColor: colors.border.light

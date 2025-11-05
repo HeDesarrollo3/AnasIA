@@ -23,6 +23,17 @@ const Badge = ({ type, children, className = '' }) => {
           backgroundColor: 'rgba(59, 130, 246, 0.1)',
           color: 'rgb(59, 130, 246)'
         };
+      case 'purple':
+        return {
+          backgroundColor: 'rgba(139, 92, 246, 0.1)',
+          color: 'rgb(139, 92, 246)'
+        };
+      case 'pink':
+        return {
+          backgroundColor: 'rgba(236, 72, 153, 0.1)',
+          color: 'rgb(236, 72, 153)'
+        };
+      case 'secondary':
       default:
         return {
           backgroundColor: 'rgba(156, 163, 175, 0.1)',

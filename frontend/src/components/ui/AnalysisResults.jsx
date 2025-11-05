@@ -1,20 +1,16 @@
 import React from 'react';
 import { colors } from '../../config/colors';
 import Badge from './Badge';
+import { getConfidenceBadgeType, formatConfidenceText } from '../../config/confidenceConfig';
 
 /**
  * Componente para mostrar los resultados del análisis de imágenes
+ * Muestra las imágenes analizadas con sus predicciones y confianza
  */
 const AnalysisResults = ({ results, type, className = "" }) => {
   if (!results || results.length === 0) {
     return null;
   }
-
-  const getResultBadgeType = (confidence) => {
-    if (confidence >= 90) return 'success';
-    if (confidence >= 75) return 'warning';
-    return 'danger';
-  };
 
   return (
     <div className={`bg-white p-6 rounded-lg shadow-md ${className}`}>
@@ -32,7 +28,7 @@ const AnalysisResults = ({ results, type, className = "" }) => {
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {results.map((result, index) => (
-          <div key={index} className="border border-gray-200 rounded-lg p-4">
+          <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow">
             <div className="aspect-square bg-gray-100 rounded-md mb-3 overflow-hidden">
               <img
                 src={result.imageUrl}
@@ -42,19 +38,19 @@ const AnalysisResults = ({ results, type, className = "" }) => {
             </div>
             
             <div className="text-center">
-              <h4 className="font-semibold text-gray-800 mb-2">
+              <h4 className="font-semibold text-gray-800 mb-2 text-sm">
                 {result.fileName}
               </h4>
               
               <div className="mb-2">
-                <Badge type={getResultBadgeType(result.confidence)}>
-                  {result.prediction} - {result.confidence}%
+                <Badge type={getConfidenceBadgeType(result.confidence)}>
+                  {formatConfidenceText(result.confidence)}
                 </Badge>
               </div>
               
-              {result.pattern && (
+              {result.formattedPattern && (
                 <p className="text-sm text-gray-600">
-                  Patrón: {result.pattern}
+                  Patrón: {result.formattedPattern}
                 </p>
               )}
               

@@ -28,7 +28,12 @@ const Button = ({
         secondary: 'border border-inmuno-red bg-white text-inmuno-red hover:bg-inmuno-red hover:text-white rounded-md transition-colors',
       }[variant] || 'bg-inmuno-red text-white hover:bg-inmuno-red-hover rounded-md transition-colors';
     }
-    
+
+    // Para botones secondary, si están deshabilitados mostrar estilo "hover" más tenue
+    if (variant === 'secondary' && (disabled || loading)) {
+      return 'bg-inmuno-red text-white border-inmuno-red rounded-lg';
+    }
+
     return {
       primary: 'bg-inmuno-red text-white hover:bg-inmuno-red-hover hover:scale-105 transform transition-all duration-200 shadow-lg hover:shadow-xl rounded-lg',
       secondary: customClasses.button.secondary + ' rounded-lg',
@@ -51,7 +56,7 @@ const Button = ({
   };
   
   const disabledClasses = (disabled || loading)
-    ? 'opacity-50 cursor-not-allowed hover:transform-none hover:shadow-none' 
+    ? 'opacity-50 cursor-not-allowed hover:transform-none hover:shadow-none'
     : '';
 
   const variantClass = getVariantClasses(variant, size);

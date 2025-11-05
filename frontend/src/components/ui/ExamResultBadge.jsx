@@ -1,15 +1,15 @@
 import React from 'react';
-import { colors } from '../../config/colors';
 import Badge from './Badge';
-import { getResultBadgeType, getResultBadgeText } from '../../services/utils/examUtils';
+import { getConfidenceBadgeType, formatConfidenceText } from '../../config/confidenceConfig';
 
 /**
  * Componente para mostrar badge de resultado de examen
  * Centraliza la lógica de determinación de tipo y texto del badge
+ * Ahora basado en nivel de confianza
  */
 const ExamResultBadge = ({ result, confidence }) => {
-  const badgeType = getResultBadgeType(result, confidence);
-  const badgeText = getResultBadgeText(result, confidence);
+  const badgeType = getConfidenceBadgeType(confidence);
+  const badgeText = formatConfidenceText(confidence);
 
   return (
     <Badge type={badgeType}>

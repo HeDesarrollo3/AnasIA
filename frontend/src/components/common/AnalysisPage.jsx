@@ -10,6 +10,7 @@ import useNotificaciones from '../../hooks/useNotificaciones';
 import useAuth from '../../hooks/useAuth';
 import { predictImages } from '../../services/api/predictionService';
 import resultsService from '../../services/api/resultsService';
+import { normalizePredictionToEnum } from '../../config/classMapping';
 
 /**
  * Componente unificado para análisis de imágenes médicas
@@ -31,7 +32,7 @@ const AnalysisPage = ({
   const [currentPatient, setCurrentPatient] = useState(null);
   const [showImageUpload, setShowImageUpload] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
-  const [savedResultIds, setSavedResultIds] = useState([]);
+  const [dilutions, setDilutions] = useState({}); // Estado para diluciones por imagen
   const { mostrarExito, mostrarInfo, mostrarError } = useNotificaciones();
   const { usuario } = useAuth();
 
@@ -49,6 +50,7 @@ const AnalysisPage = ({
     setShowResults(false);
     setObservations('');
     setAnalysisError(null);
+    setDilutions({}); // Limpiar diluciones seleccionadas
   };
 
   /**
@@ -108,11 +110,34 @@ const AnalysisPage = ({
 
   /**
    * Abrir modal de verificación de resultados
+   * AHORA solo abre el modal, NO guarda los resultados
    */
-  const handleOpenVerifyModal = async () => {
-    // Primero guardar los resultados antes de abrir el modal
+  const handleOpenVerifyModal = () => {
     if (!currentPatient || analysisResults.length === 0) {
       mostrarError('No hay resultados para verificar', {
+        titulo: 'Error'
+      });
+      return;
+    }
+
+    if (!usuario || !usuario.userId) {
+      mostrarError('Usuario no autenticado', {
+        titulo: 'Error de Autenticación'
+      });
+      return;
+    }
+
+    // Solo abrir el modal, los resultados se guardarán cuando se confirme
+    setShowVerifyModal(true);
+  };
+
+  /**
+   * Confirmar resultados sin correcciones
+   * AHORA guarda los resultados al confirmar (no antes)
+   */
+  const handleConfirmResults = async () => {
+    if (!currentPatient || analysisResults.length === 0) {
+      mostrarError('No hay resultados para confirmar', {
         titulo: 'Error'
       });
       return;
@@ -129,12 +154,11 @@ const AnalysisPage = ({
       // Preparar datos para el batch
       const resultsToSave = analysisResults
         .filter(result => !result.error)
-        .map(result => ({
-          prediction: mapPredictionToEnum(result.classifierPrediction || result.pattern),
+        .map((result, index) => ({
+          prediction: normalizePredictionToEnum(result.classifierPrediction), // ¡NORMALIZAR!
           confidencePercentage: result.confidence || 0,
-          status: 'PENDING', // Guardar como PENDING inicialmente
-          fileName: result.fileName,
-          imagePath: result.imageUrl || undefined
+          dilution: dilutions[index] || '5', // Dilución seleccionada por el usuario o por defecto 1:5
+          imagePath: result.fileName // Nombre del archivo
         }));
 
       if (resultsToSave.length === 0) {
@@ -144,74 +168,25 @@ const AnalysisPage = ({
         return;
       }
 
-      // Guardar resultados en batch
-      const savedResults = await resultsService.crearResultadosBatch({
+      // Crear y guardar resultados directamente como VERIFIED
+      await resultsService.crearResultadosBatch({
         patientId: currentPatient.patientId,
         userId: usuario.userId,
-        results: resultsToSave,
-        observations: observations || undefined
+        predictions: resultsToSave, // Cambiar 'results' a 'predictions' para coincidir con el DTO
+        observations: observations || undefined,
+        status: 'VERIFIED' // Estado VERIFIED al confirmar
       });
-
-      // Guardar los IDs de los resultados creados
-      setSavedResultIds(savedResults.map(r => r.resultId));
       
-      // Abrir modal de verificación
-      setShowVerifyModal(true);
-    } catch (error) {
-      console.error('Error al guardar resultados:', error);
-      mostrarError('Error al guardar los resultados antes de verificar', {
-        titulo: 'Error al Guardar'
-      });
-    }
-  };
-
-  /**
-   * Mapea la predicción del API a los valores del enum PredictionClass
-   */
-  const mapPredictionToEnum = (prediction) => {
-    const predictionUpper = prediction?.toUpperCase();
-    const validPredictions = ['NUCLEAR', 'MITOTICO', 'NEGATIVO', 'CITOPLASMATICO'];
-    
-    if (validPredictions.includes(predictionUpper)) {
-      return predictionUpper;
-    }
-    
-    // Si no coincide, intentar mapear por similitud
-    if (predictionUpper?.includes('NUCLEAR')) return 'NUCLEAR';
-    if (predictionUpper?.includes('MITOT')) return 'MITOTICO';
-    if (predictionUpper?.includes('NEGATIV')) return 'NEGATIVO';
-    if (predictionUpper?.includes('CITOPLASM')) return 'CITOPLASMATICO';
-    
-    // Por defecto, devolver NEGATIVO si no se puede determinar
-    return 'NEGATIVO';
-  };
-
-  /**
-   * Confirmar resultados sin correcciones
-   */
-  const handleConfirmResults = async () => {
-    if (savedResultIds.length === 0) {
-      mostrarError('No hay resultados guardados para confirmar', {
-        titulo: 'Error'
-      });
-      return;
-    }
-
-    try {
-      // Actualizar estado de todos los resultados guardados a VERIFIED
-      await resultsService.actualizarEstadosBatch(savedResultIds, 'VERIFIED');
-      
-      mostrarExito('Resultados confirmados y verificados exitosamente', {
+      mostrarExito('Resultados confirmados y guardados exitosamente', {
         titulo: 'Confirmación Exitosa'
       });
       
       // Limpiar después de confirmar
       handleClearFiles();
-      setSavedResultIds([]);
       setShowVerifyModal(false);
     } catch (error) {
       console.error('Error al confirmar resultados:', error);
-      mostrarError('Error al confirmar los resultados', {
+      mostrarError('Error al guardar los resultados confirmados', {
         titulo: 'Error de Confirmación'
       });
     }
@@ -219,11 +194,19 @@ const AnalysisPage = ({
 
   /**
    * Guardar correcciones de resultados
+   * AHORA guarda los resultados con correcciones al guardar (no antes)
    */
   const handleCorrectResults = async (correctionData) => {
-    if (savedResultIds.length === 0) {
-      mostrarError('No hay resultados guardados para corregir', {
+    if (!currentPatient || analysisResults.length === 0) {
+      mostrarError('No hay resultados para corregir', {
         titulo: 'Error'
+      });
+      return;
+    }
+
+    if (!usuario || !usuario.userId) {
+      mostrarError('Usuario no autenticado', {
+        titulo: 'Error de Autenticación'
       });
       return;
     }
@@ -231,26 +214,42 @@ const AnalysisPage = ({
     try {
       const { corrections, observations: correctionObservations } = correctionData;
       
-      // Procesar correcciones para cada resultado que tenga una corrección
-      const correctionPromises = Object.entries(corrections)
-        .filter(([index, correctedValue]) => correctedValue && savedResultIds[index])
-        .map(async ([index, correctedValue]) => {
-          // Crear la corrección (esto cambia automáticamente el estado a CORRECTED)
-          await resultsService.crearCorreccion(savedResultIds[index], {
-            correctedPrediction: correctedValue,
-            observations: correctionObservations || undefined
-          });
+      // Preparar resultados: algunos tendrán correcciones, otros no
+      const resultsToSave = analysisResults
+        .filter(result => !result.error)
+        .map((result, index) => {
+          const correctedValue = corrections[index];
+          
+          return {
+            prediction: normalizePredictionToEnum(correctedValue || result.classifierPrediction), // ¡NORMALIZAR!
+            confidencePercentage: result.confidence || 0,
+            dilution: dilutions[index] || '5', // Dilución seleccionada por el usuario o por defecto 1:5
+            imagePath: result.fileName // Nombre del archivo
+          };
         });
 
-      await Promise.all(correctionPromises);
+      if (resultsToSave.length === 0) {
+        mostrarError('No hay resultados válidos para guardar', {
+          titulo: 'Error'
+        });
+        return;
+      }
+
+      // Guardar resultados en batch con estado CORRECTED
+      await resultsService.crearResultadosBatch({
+        patientId: currentPatient.patientId,
+        userId: usuario.userId,
+        predictions: resultsToSave, // Cambiar 'results' a 'predictions'
+        observations: correctionObservations || observations || undefined,
+        status: 'CORRECTED' // Estado CORRECTED cuando hay correcciones
+      });
       
-      mostrarExito('Correcciones guardadas exitosamente', {
-        titulo: 'Corrección Exitosa'
+      mostrarExito('Resultados guardados con correcciones exitosamente', {
+        titulo: 'Guardado Exitoso'
       });
       
       // Limpiar después de guardar correcciones
       handleClearFiles();
-      setSavedResultIds([]);
       setShowVerifyModal(false);
     } catch (error) {
       console.error('Error al guardar correcciones:', error);
@@ -279,12 +278,11 @@ const AnalysisPage = ({
       // Preparar datos para el batch
       const resultsToSave = analysisResults
         .filter(result => !result.error)
-        .map(result => ({
-          prediction: mapPredictionToEnum(result.classifierPrediction || result.pattern),
+        .map((result, index) => ({
+          prediction: normalizePredictionToEnum(result.classifierPrediction), // ¡NORMALIZAR!
           confidencePercentage: result.confidence || 0,
-          status: 'PENDING',
-          fileName: result.fileName,
-          imagePath: result.imageUrl || undefined
+          dilution: dilutions[index] || '5', // Dilución seleccionada por el usuario o por defecto 1:5
+          imagePath: result.fileName // Nombre del archivo
         }));
 
       if (resultsToSave.length === 0) {
@@ -294,15 +292,16 @@ const AnalysisPage = ({
         return;
       }
 
-      // Guardar resultados en batch
-      const savedResults = await resultsService.crearResultadosBatch({
+      // Guardar resultados en batch con estado PENDING
+      await resultsService.crearResultadosBatch({
         patientId: currentPatient.patientId,
         userId: usuario.userId,
-        results: resultsToSave,
-        observations: observations || undefined
+        predictions: resultsToSave, // Cambiar 'results' a 'predictions'
+        observations: observations || undefined,
+        status: 'PENDING' // Estado PENDING para validar después
       });
       
-      mostrarExito(`${savedResults.length} resultados guardados para validación posterior`, {
+      mostrarExito('Resultados guardados para validación posterior', {
         titulo: 'Guardado Exitoso'
       });
       
@@ -402,6 +401,7 @@ const AnalysisPage = ({
             <ImagePreview
               files={selectedFiles}
               onRemove={handleRemoveFile}
+              onDilutionChange={setDilutions}
             />
             
             <div className="mt-6 flex justify-end space-x-3">
@@ -435,7 +435,10 @@ const AnalysisPage = ({
             Resultados del análisis
           </h2>
           
-          <AnalysisResults results={analysisResults} />
+          <AnalysisResults 
+            results={analysisResults}
+            type={analysisType}
+          />
           
           <div className="mt-6">
             <label 
