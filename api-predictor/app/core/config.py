@@ -5,7 +5,7 @@ Configuración de la aplicación
 import os
 from functools import lru_cache
 from pydantic_settings import BaseSettings
-from typing import List
+from typing import List, Dict
 
 class Settings(BaseSettings):
     """
@@ -20,9 +20,27 @@ class Settings(BaseSettings):
     # Configuración CORS
     allowed_hosts: List[str] = ["*"]
     
-    # Configuración del modelo
-    model_path: str = "utils/best.pt"
+    # Configuración del modelo general (retrocompatibilidad)
+    model_path: str = "models/best_general.pt"
     class_names: List[str] = ['CITOPLASMATICO', 'MITOTICO', 'NEGATIVO', 'NUCLEAR']
+    
+    # Configuración de modelos jerárquicos
+    models: Dict[str, str] = {
+        'general': 'models/best_general.pt',
+        'nuclear_competent': 'models/best_nuclear_competent.pt',
+        'cytoplasmic_competent': 'models/best_cytoplasmic_competent.pt',
+        'nucleolar_expert': 'models/best_nucleolar_expert.pt',
+        'cytoplasmic_speckled_expert': 'models/best_cytoplasmic_speckled_expert.pt',
+        'mitotic_expert': 'models/best_mitotic_expert.pt'
+    }
+    
+    # Configuración de clasificación jerárquica
+    enable_hierarchical_classification: bool = True
+    
+    # Thresholds por nivel
+    threshold_general: float = 0.85
+    threshold_competent: float = 0.80
+    threshold_expert: float = 0.75
     
     # Configuración de archivos
     max_file_size: int = 10 * 1024 * 1024  # 10MB
