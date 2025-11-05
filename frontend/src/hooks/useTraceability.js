@@ -47,10 +47,7 @@ const useTraceability = () => {
       setCurrentPage(response.page);
     } catch (error) {
       console.error('Error al obtener datos de trazabilidad:', error);
-      mostrarError(
-        error.response?.data?.message || 'No se pudieron cargar los registros de trazabilidad',
-        { titulo: 'Error al cargar datos' }
-      );
+      mostrarError('Error al cargar los datos de trazabilidad');
       setData([]);
       setTotalRecords(0);
       setTotalPages(1);
@@ -73,10 +70,7 @@ const useTraceability = () => {
       setSelectedRecord(transformedDetail);
     } catch (error) {
       console.error(`Error al obtener detalle de trazabilidad ${traceabilityId}:`, error);
-      mostrarError(
-        error.response?.data?.message || 'No se pudo cargar el detalle del registro',
-        { titulo: 'Error al cargar detalle' }
-      );
+      mostrarError('Error al cargar el detalle de trazabilidad');
       setSelectedRecord(null);
     } finally {
       setIsLoadingDetail(false);

@@ -26,6 +26,7 @@ const Button = ({
       return {
         primary: 'bg-inmuno-red text-white hover:bg-inmuno-red-hover rounded-md transition-colors',
         secondary: 'border border-inmuno-red bg-white text-inmuno-red hover:bg-inmuno-red hover:text-white rounded-md transition-colors',
+        verified: 'bg-emerald-600 text-white hover:bg-emerald-700 rounded-md transition-colors',
       }[variant] || 'bg-inmuno-red text-white hover:bg-inmuno-red-hover rounded-md transition-colors';
     }
 
@@ -37,6 +38,7 @@ const Button = ({
     return {
       primary: 'bg-inmuno-red text-white hover:bg-inmuno-red-hover hover:scale-105 transform transition-all duration-200 shadow-lg hover:shadow-xl rounded-lg',
       secondary: customClasses.button.secondary + ' rounded-lg',
+      verified: 'bg-emerald-600 text-white hover:bg-emerald-700 hover:scale-105 transform transition-all duration-200 shadow-lg hover:shadow-xl rounded-lg',
     }[variant] || 'bg-inmuno-red text-white hover:bg-inmuno-red-hover hover:scale-105 transform transition-all duration-200 shadow-lg hover:shadow-xl rounded-lg';
   };
   

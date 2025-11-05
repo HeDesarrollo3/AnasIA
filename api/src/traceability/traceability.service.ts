@@ -28,6 +28,7 @@ import { Patient } from '../entities/patients/patient.entity';
 import { Result } from '../entities/results/result.entity';
 import { TraceabilityListDto } from '../DTOs/traceability/traceability-list.dto';
 import { TraceabilityDetailDto, GeneralInfoDto, UserInfoDto, PatientInfoDto, AffectedUserInfoDto, ResultInfoDto, FieldChangeDto } from '../DTOs/traceability/traceability-detail.dto';
+import { getFieldLabel } from '../common/constants/field-labels.constants';
 import { PaginatedResponseDto } from '../DTOs/traceability/pagination-query.dto';
 
 /**
@@ -127,6 +128,41 @@ export class TraceabilityService {
       // No lanzamos el error para que no afecte la operación principal
     }
   }
+
+  /**
+   * Registra una acción de actualización consolidada en un ÚNICO registro
+   * Útil cuando se quiere agrupar múltiples cambios en una sola entrada de trazabilidad
+   * 
+   * @param entityType - Tipo de entidad
+   * @param entityId - ID de la entidad actualizada
+   * @param userId - ID del usuario que realizó la acción
+   * @param previousData - Datos anteriores de la entidad (se almacena como JSON en previousValue)
+   * @param newData - Nuevos datos de la entidad (se almacena como JSON en newValue)
+   */
+  async logUpdateConsolidated(
+    entityType: EntityType,
+    entityId: number,
+    userId: number,
+    previousData: Record<string, any>,
+    newData: Record<string, any>,
+  ): Promise<void> {
+    try {
+      const traceabilityEntry = this.traceabilityRepository.create({
+        activityType: ActivityType.UPDATE,
+        entityType,
+        entityId,
+        userId,
+        previousValue: JSON.stringify(this.sanitizeData(previousData)),
+        newValue: JSON.stringify(this.sanitizeData(newData)),
+      });
+
+      await this.traceabilityRepository.save(traceabilityEntry);
+    } catch (error) {
+      console.error('Error logging consolidated update action:', error);
+      // No lanzamos el error para que no afecte la operación principal
+    }
+  }
+
 
   /**
    * Registra una acción de eliminación
@@ -420,22 +456,83 @@ export class TraceabilityService {
   } else if (trace.entityType === EntityType.RESULT) {
     const result = await this.resultRepository.findOne({
       where: { resultId: trace.entityId },
-      relations: ['predictions'],
     });
+    
     if (result) {
+      const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:8001';
+      
+      // Intentar obtener predicciones históricas de newValue o previousValue
+      let predictions: any[] = [];
+      let predictionsCount = 0;
+      
+      try {
+        // Para CREATE, las predicciones están en newValue.predictions
+        if (trace.activityType === ActivityType.CREATE && trace.newValue) {
+          const newValueData = JSON.parse(trace.newValue);
+          if (newValueData.predictions && Array.isArray(newValueData.predictions)) {
+            predictions = newValueData.predictions;
+            predictionsCount = newValueData.predictionsCount || predictions.length;
+          }
+        }
+        // Para UPDATE consolidado, las predicciones están en newValue.predictions (TODAS las del resultado)
+        else if (trace.activityType === ActivityType.UPDATE && trace.newValue && !trace.fieldChanged) {
+          const newValueData = JSON.parse(trace.newValue);
+          // Priorizar newValue.predictions (todas las predicciones del resultado)
+          if (newValueData.predictions && Array.isArray(newValueData.predictions)) {
+            predictions = newValueData.predictions;
+            predictionsCount = newValueData.predictionsCount || predictions.length;
+          }
+          // Fallback: si solo hay addedPredictions, usar esas
+          else if (newValueData.addedPredictions && Array.isArray(newValueData.addedPredictions)) {
+            predictions = newValueData.addedPredictions;
+            predictionsCount = newValueData.predictionsCount || 0;
+          }
+        }
+        // Si no hay predicciones guardadas, obtener todas las actuales del resultado
+        else {
+          const resultWithPredictions = await this.resultRepository.findOne({
+            where: { resultId: trace.entityId },
+            relations: ['predictions'],
+          });
+          if (resultWithPredictions?.predictions) {
+            predictions = resultWithPredictions.predictions.map(pred => ({
+              predictionId: pred.predictionId,
+              prediction: pred.prediction,
+              confidencePercentage: pred.confidencePercentage,
+              imagePath: pred.imagePath,
+              imageUrl: pred.imagePath ? `${apiBaseUrl}/api/v1/files/predictions/${pred.imagePath}` : undefined,
+              dilution: pred.dilution,
+            }));
+            predictionsCount = predictions.length;
+          }
+        }
+      } catch (error) {
+        console.error('Error parsing predictions from traceability:', error);
+        // Si falla el parsing, obtener predicciones actuales del resultado
+        const resultWithPredictions = await this.resultRepository.findOne({
+          where: { resultId: trace.entityId },
+          relations: ['predictions'],
+        });
+        if (resultWithPredictions?.predictions) {
+          predictions = resultWithPredictions.predictions.map(pred => ({
+            predictionId: pred.predictionId,
+            prediction: pred.prediction,
+            confidencePercentage: pred.confidencePercentage,
+            imagePath: pred.imagePath,
+            imageUrl: pred.imagePath ? `${apiBaseUrl}/api/v1/files/predictions/${pred.imagePath}` : undefined,
+            dilution: pred.dilution,
+          }));
+          predictionsCount = predictions.length;
+        }
+      }
+      
       resultInfo = {
         resultId: result.resultId,
         status: result.status,
         dateAndHour: result.dateAndHour,
         observations: result.observations,
-        predictionsCount: result.predictions?.length || 0,
-        predictions: result.predictions?.map(pred => ({
-          predictionId: pred.predictionId,
-          prediction: pred.prediction,
-          confidencePercentage: pred.confidencePercentage,
-          imagePath: pred.imagePath,
-          dilution: pred.dilution,
-        })) || [],
+        predictionsCount,
+        predictions,
       };
     }
   }    // 4. Detalles de la Actividad (cambios de campos)
@@ -460,26 +557,76 @@ export class TraceabilityService {
    * @returns Array de cambios de campos
    */
   private async getFieldChanges(trace: Traceability): Promise<FieldChangeDto[]> {
-    // Si es una actualización con campo específico
+    // Si es una actualización con campo específico (UPDATE tradicional)
     if (trace.activityType === ActivityType.UPDATE && trace.fieldChanged) {
       return [{
         fieldName: trace.fieldChanged,
-        fieldLabel: this.getFieldLabel(trace.fieldChanged),
+        fieldLabel: getFieldLabel(trace.fieldChanged),
         previousValue: trace.previousValue || '',
         newValue: trace.newValue || '',
       }];
+    }
+
+    // Si es una actualización consolidada (UPDATE sin fieldChanged)
+    if (trace.activityType === ActivityType.UPDATE && !trace.fieldChanged && trace.previousValue && trace.newValue) {
+      try {
+        const previousData = JSON.parse(trace.previousValue);
+        const newData = JSON.parse(trace.newValue);
+        const changes: FieldChangeDto[] = [];
+
+        // Extraer metadata de nombres de archivos si existe
+        const dilutionMetadata = newData._dilutionMetadata || {};
+
+        // Detectar cambios entre previousData y newData
+        const allKeys = new Set([...Object.keys(previousData), ...Object.keys(newData)]);
+        
+        for (const key of allKeys) {
+          // Ignorar campos internos y que no queremos mostrar
+          if (['patientId', 'patientFullName', 'patientDocumentType', 'patientDocumentNumber', 
+               'patientGender', 'patientBirthDate', 'patientEmail', 'patientPhonePrefix', 
+               'patientPhoneNumber', 'predictions', 'addedPredictions', '_dilutionMetadata'].includes(key)) {
+            continue;
+          }
+
+          const prevValue = previousData[key];
+          const newValue = newData[key];
+
+          // Si los valores son diferentes, registrar el cambio
+          if (JSON.stringify(prevValue) !== JSON.stringify(newValue)) {
+            // Para campos de dilución dinámicos, usar el nombre de archivo desde metadata
+            let fieldLabel = getFieldLabel(key);
+            if (key.startsWith('dilutionUpdated_') && dilutionMetadata[key]) {
+              fieldLabel = `Dilución modificada - ${dilutionMetadata[key]}`;
+            }
+
+            changes.push({
+              fieldName: key,
+              fieldLabel: fieldLabel,
+              previousValue: prevValue != null ? String(prevValue) : '',
+              newValue: newValue != null ? String(newValue) : '',
+            });
+          }
+        }
+
+        return changes;
+      } catch (error) {
+        console.error('Error parsing consolidated update data:', error);
+        return [];
+      }
     }
 
     // Si es una creación, mostrar todos los valores nuevos
     if (trace.activityType === ActivityType.CREATE && trace.newValue) {
       try {
         const data = JSON.parse(trace.newValue);
-        return Object.entries(data).map(([key, value]) => ({
-          fieldName: key,
-          fieldLabel: this.getFieldLabel(key),
-          previousValue: '',
-          newValue: String(value),
-        }));
+        return Object.entries(data)
+          .filter(([key]) => !['predictions'].includes(key)) // No mostrar predictions como campo de cambio
+          .map(([key, value]) => ({
+            fieldName: key,
+            fieldLabel: getFieldLabel(key),
+            previousValue: '',
+            newValue: String(value),
+          }));
       } catch (error) {
         return [];
       }
@@ -491,7 +638,7 @@ export class TraceabilityService {
         const data = JSON.parse(trace.previousValue);
         return Object.entries(data).map(([key, value]) => ({
           fieldName: key,
-          fieldLabel: this.getFieldLabel(key),
+          fieldLabel: getFieldLabel(key),
           previousValue: String(value),
           newValue: '',
         }));
@@ -521,52 +668,5 @@ export class TraceabilityService {
   private getEntityTypeLabel(entityType: string): string {
     const choice = ENTITY_TYPE_CHOICES.find(c => c.value === entityType);
     return choice?.label || entityType;
-  }
-
-  /**
-   * Obtiene la etiqueta legible de un campo
-   * @param fieldName - Nombre del campo
-   * @returns Etiqueta en español
-   */
-  private getFieldLabel(fieldName: string): string {
-    const labels: Record<string, string> = {
-      // Campos de usuario
-      username: 'Nombre de usuario',
-      fullName: 'Nombre completo',
-      email: 'Correo electrónico',
-      professionalCard: 'Tarjeta profesional',
-      role: 'Rol',
-      isActive: 'Activo',
-      
-      // Campos de paciente
-      documentType: 'Tipo de documento',
-      documentNumber: 'Número de documento',
-      gender: 'Género',
-      birthDate: 'Fecha de nacimiento',
-      phonePrefix: 'Prefijo telefónico',
-      phoneNumber: 'Número de teléfono',
-      
-      // Campos de resultado
-      prediction: 'Predicción',
-      confidencePercentage: 'Porcentaje de confianza',
-      observations: 'Observaciones',
-      status: 'Estado',
-      patientId: 'ID del paciente',
-      userId: 'ID del usuario',
-      dateAndHour: 'Fecha y hora',
-      predictionsCount: 'Cantidad de imágenes analizadas',
-      
-      // Campos de paciente asociado a resultado (con prefijo)
-      patientFullName: 'Nombre completo del paciente',
-      patientDocumentType: 'Tipo de documento del paciente',
-      patientDocumentNumber: 'Número de documento del paciente',
-      patientGender: 'Género del paciente',
-      patientBirthDate: 'Fecha de nacimiento del paciente',
-      patientEmail: 'Correo electrónico del paciente',
-      patientPhonePrefix: 'Prefijo telefónico del paciente',
-      patientPhoneNumber: 'Número de teléfono del paciente',
-    };
-
-    return labels[fieldName] || fieldName;
   }
 }

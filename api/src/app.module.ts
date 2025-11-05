@@ -19,6 +19,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module';
 import { TraceabilityModule } from './traceability/traceability.module';
+import { FilesModule } from './files/files.module';
 import { UsersModule } from './users/users.module';
 import { PatientsModule } from './patients/patients.module';
 import { ResultsModule } from './results/results.module';
@@ -32,6 +33,7 @@ import { AuthModule } from './auth/auth.module';
     }),
     DatabaseModule,
     TraceabilityModule,
+    FilesModule,  // Módulo de gestión de archivos
     UsersModule,
     PatientsModule,
     ResultsModule,

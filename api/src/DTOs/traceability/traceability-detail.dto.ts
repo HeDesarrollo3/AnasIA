@@ -59,6 +59,7 @@ export class PredictionInfoDto {
   prediction: string;
   confidencePercentage: number;
   imagePath: string;
+  imageUrl?: string; // URL completa generada en el servicio
   dilution: number;
 }
 

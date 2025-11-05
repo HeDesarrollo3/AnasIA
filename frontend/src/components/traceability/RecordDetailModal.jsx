@@ -4,6 +4,7 @@ import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import ModalBase from '../ui/ModalBase';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import PredictionImage from '../ui/PredictionImage';
 import { FileText } from 'lucide-react';
 import { 
   formatDateTime, 
@@ -16,7 +17,7 @@ import {
   formatConfidenceText 
 } from '../../config/confidenceConfig';
 import { getFormattedClassName, getGeneralClass } from '../../config/classMapping';
-import { formatDilution, formatRoleBackendToFrontend } from '../../services/utils/constants';
+import { formatDilution, formatRoleBackendToFrontend, extractShortFilename } from '../../services/utils/constants';
 
 /**
  * Obtiene los colores para el badge de rol (mismo estilo que UsersTable)
@@ -135,64 +136,85 @@ const RecordDetailModal = ({ record, onClose, isLoading }) => {
     if (record.predictions && record.predictions.length > 0) {
       return (
         <div>
-          {/* Información resumida del resultado con badges */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            {/* Predicciones */}
-            {(
-              <>
-                {record.predictions.map((prediction, index) => {
-                  const formattedPrediction = getFormattedClassName(prediction.prediction);
-                  const generalClass = getGeneralClass(prediction.prediction);
-                  const predictionBadgeType = getPredictionClassBadgeType(generalClass || prediction.prediction);
-                  const confidenceBadgeType = getConfidenceBadgeType(prediction.confidencePercentage);
-                  
-                  return (
-                    <React.Fragment key={prediction.predictionId || index}>
+          {/* Predicciones con imágenes */}
+          <div className="mb-6">
+            <label className="text-sm font-medium block mb-3" style={{ color: colors.text.secondary }}>
+              Predicciones ({record.predictions.length})
+            </label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {record.predictions.map((prediction, index) => {
+                const formattedPrediction = getFormattedClassName(prediction.prediction);
+                const generalClass = getGeneralClass(prediction.prediction);
+                const predictionBadgeType = getPredictionClassBadgeType(generalClass || prediction.prediction);
+                const confidenceBadgeType = getConfidenceBadgeType(prediction.confidencePercentage);
+                
+                return (
+                  <div 
+                    key={prediction.predictionId || index}
+                    className="border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow"
+                  >
+                    {/* Imagen de predicción */}
+                    <div className="aspect-square bg-gray-100 rounded-md mb-3 overflow-hidden">
+                      <PredictionImage
+                        imageUrl={prediction.imageUrl}
+                        imagePath={prediction.imagePath}
+                        alt={`Predicción ${index + 1}`}
+                        className="w-full h-full object-cover"
+                        showFilename={false}
+                      />
+                    </div>
+
+                    {/* Información de la predicción */}
+                    <div className="space-y-2">
+                      {/* Nombre del archivo */}
                       <div>
-                        <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
-                          Predicción para Imagen #{index + 1}
+                        <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                          Archivo
                         </label>
-                        <div className="mt-1">
-                          <Badge type={predictionBadgeType}>
-                            {formattedPrediction}
-                          </Badge>
-                        </div>
+                        <p 
+                          className="text-sm font-medium truncate" 
+                          style={{ color: colors.text.primary }}
+                          title={prediction.imagePath}
+                        >
+                          {prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Imagen ${index + 1}`}
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                          Predicción
+                        </label>
+                        <Badge type={predictionBadgeType}>
+                          {formattedPrediction}
+                        </Badge>
                       </div>
                       
                       <div>
-                        <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
-                          Porcentaje de Confianza
+                        <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                          Confianza
                         </label>
-                        <div className="mt-1">
-                          <Badge type={confidenceBadgeType}>
-                            {formatConfidenceText(prediction.confidencePercentage)}
-                          </Badge>
-                        </div>
+                        <Badge type={confidenceBadgeType}>
+                          {formatConfidenceText(prediction.confidencePercentage)}
+                        </Badge>
                       </div>
                       
                       <div>
-                        <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                        <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
                           Dilución
                         </label>
-                        <p className="text-base mt-1" style={{ color: colors.text.primary }}>
+                        <p className="text-sm" style={{ color: colors.text.primary }}>
                           {formatDilution(prediction.dilution)}
                         </p>
                       </div>
-                      
-                      <div>
-                        <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
-                          Imagen
-                        </label>
-                        <p className="text-base mt-1 text-xs truncate" style={{ color: colors.text.secondary }}>
-                          {prediction.imagePath?.split('/').pop() || '-'}
-                        </p>
-                      </div>
-                    </React.Fragment>
-                  );
-                })}
-              </>
-            )}
-            
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          
+          {/* Información adicional del resultado */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Estado del resultado */}
             <div>
               <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>

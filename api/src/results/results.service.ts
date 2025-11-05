@@ -2,28 +2,38 @@
  * Servicio principal para gestión de resultados médicos
  * 
  * Funcionalidades principales:
- * - CRUD de resultados con restricciones por rol
+ * - Lectura de resultados con restricciones por rol
+ * - Creación de resultados con múltiples predicciones y archivos
+ * - Actualización de resultados (solo status y observations)
+ * - Gestión de correcciones de resultados
  * - Búsquedas con filtros por estado y usuario
  * - Validaciones de existencia de paciente y usuario
  * - Paginación de resultados
  * - Control de acceso basado en roles
+ * - Gestión de archivos de imágenes
  * 
  * Reglas de negocio:
- * - Usuarios ESTANDAR solo ven/modifican sus propios resultados
+ * - Usuarios ESTANDAR solo ven/modifican sus propios resultados (excepto PENDING que ven todos)
  * - Usuarios ADMIN ven/modifican todos los resultados
  * - dateAndHour se genera automáticamente
  * - Solo se pueden actualizar status y observations
  * - No se permite eliminar resultados (trazabilidad médica)
+ * - Los archivos de imagen se gestionan transaccionalmente (rollback en caso de error)
+ * - Las correcciones actualizan automáticamente el estado del resultado a CORRECTED
  * 
  * Métodos de búsqueda:
- * - findAll(): Lista todos los resultados (con filtros)
  * - findAllPaginated(): Lista paginada con filtros por status
- * - findById(): Busca por ID con validación de existencia
- * - findByUserId(): Busca resultados de un usuario específico
+ * - findByIdDetailed(): Busca por ID con datos completos (paciente, usuario, predicciones)
  * 
- * Métodos CRUD:
- * - create(): Crea un nuevo resultado
+ * Métodos de escritura:
+ * - createBatchWithFiles(): Crea resultado con predicciones y archivos
+ * - addPredictionsToResult(): Agrega predicciones a resultado existente
  * - update(): Actualiza status y/u observations
+ * 
+ * Métodos de correcciones:
+ * - createCorrection(): Crea una corrección para un resultado
+ * - getCorrections(): Obtiene todas las correcciones de un resultado
+ * - getLatestCorrection(): Obtiene la última corrección (la vigente)
  */
 
 import { Injectable, Inject, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
@@ -35,8 +45,8 @@ import { User } from '../entities/users/users.entity';
 import { CorrectedResult } from '../entities/corrections/corrected-result.entity';
 import { Prediction } from '../entities/predictions/prediction.entity';
 import { TraceabilityService } from '../traceability/traceability.service';
+import { FilesService } from '../files/files.service';
 import { EntityType } from '../entities/traceabilities/traceability.types';
-import { CreateResultDto } from '../DTOs/results/create-result.dto';
 import { UpdateResultDto } from '../DTOs/results/update-result.dto';
 import { ResultListDto } from '../DTOs/results/result-list.dto';
 import { ResultDetailDto } from '../DTOs/results/result-detail.dto';
@@ -44,9 +54,11 @@ import { ResultCreatedDto } from '../DTOs/results/result-created.dto';
 import { CreateCorrectionDto } from '../DTOs/results/create-correction.dto';
 import { CorrectionDetailDto } from '../DTOs/results/correction-detail.dto';
 import { PaginatedResponseDto } from '../DTOs/results/pagination-query.dto';
-import { CreateBatchResultsDto } from '../DTOs/results/create-batch-results.dto';
+import { CreateBatchResultsWithFilesDto } from '../DTOs/results/create-batch-results-with-files.dto';
+import { AddPredictionsToResultDto } from '../DTOs/results/add-predictions-to-result.dto';
 import { ResultStatus } from '../entities/results/result.types';
 import { UserRole } from '../entities/users/usuario.types';
+import { formatDilution, extractShortFilename } from '../common/utils/format.utils';
 
 @Injectable()
 export class ResultsService {
@@ -62,6 +74,7 @@ export class ResultsService {
     @Inject('PREDICTION_REPOSITORY')
     private predictionRepository: Repository<Prediction>,
     private traceabilityService: TraceabilityService,
+    private filesService: FilesService,
   ) {}
 
   /**
@@ -226,10 +239,16 @@ export class ResultsService {
           fullName: result.user.fullName,
           position: result.user.position,
         },
-        predictions: result.predictions || [],
+        predictions: result.predictions?.map(pred => ({
+          predictionId: pred.predictionId,
+          prediction: pred.prediction,
+          confidencePercentage: pred.confidencePercentage,
+          imagePath: pred.imagePath,
+          dilution: pred.dilution,
+        })) || [],
       };
 
-      // Usar class-transformer para aplicar decoradores @Exclude
+      // Usar class-transformer para aplicar decoradores @Exclude y @Transform (incluyendo imageUrl)
       return plainToClass(ResultDetailDto, detailData, { excludeExtraneousValues: true });
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof ForbiddenException) {
@@ -241,99 +260,44 @@ export class ResultsService {
   }
 
   /**
-   * Crea un nuevo resultado (sin predicciones)
-   * Valida existencia de paciente y usuario
-   * Nota: Para crear resultados con predicciones, usar createBatch
+   * Crea un resultado con múltiples predicciones Y archivos de imagen
+   *
+   * Flujo:
+   * 1. Valida paciente y usuario
+   * 2. Guarda archivos de imagen en disco
+   * 3. Crea resultado principal
+   * 4. Crea predicciones asociadas con imagePath de archivos guardados
+   * 5. Registra trazabilidad
+   * 6. Si algo falla, hace rollback eliminando archivos guardados
+   *
+   * IMPORTANTE:
+   * - El número de archivos debe coincidir con el número de predicciones
+   * - El orden de los archivos debe coincidir con el orden de las predicciones
+   * - Si falla, los archivos guardados se eliminan (rollback)
+   *
+   * @param createBatchDto Datos del resultado y predicciones (sin imagePath)
+   * @param files Archivos de imagen subidos por el usuario
+   * @param currentUserId ID del usuario que crea el resultado
+   * @param currentUserRole Rol del usuario (para permisos futuros)
+   * @returns Resultado creado con ID y fecha
+   * @throws BadRequestException si faltan datos o archivos
    */
-  async create(
-    createResultDto: CreateResultDto,
+  async createBatchWithFiles(
+    createBatchDto: CreateBatchResultsWithFilesDto,
+    files: Express.Multer.File[],
     currentUserId: number,
     currentUserRole: UserRole,
   ): Promise<ResultCreatedDto> {
-    try {
-      // Validar que el paciente existe
-      const patient = await this.patientRepository.findOne({
-        where: { patientId: createResultDto.patientId },
-      });
+    const savedFilenames: string[] = [];
 
-      if (!patient) {
+    try {
+      // Validar que el número de archivos coincida con el número de predicciones
+      if (files.length !== createBatchDto.predictions.length) {
         throw new BadRequestException(
-          `El paciente con ID ${createResultDto.patientId} no existe`
+          `El número de archivos (${files.length}) debe coincidir con el número de predicciones (${createBatchDto.predictions.length})`
         );
       }
 
-      // Validar que el usuario existe
-      const user = await this.userRepository.findOne({
-        where: { userId: createResultDto.userId },
-      });
-
-      if (!user) {
-        throw new BadRequestException(
-          `El usuario con ID ${createResultDto.userId} no existe`
-        );
-      }
-
-      // Crear nuevo resultado
-      const newResult = this.resultRepository.create(createResultDto);
-      const savedResult = await this.resultRepository.save(newResult);
-
-      // Obtener el resultado completo de la BD
-      const resultWithTransformedDate = await this.resultRepository.findOne({
-        where: { resultId: savedResult.resultId },
-      });
-
-      if (!resultWithTransformedDate) {
-        throw new Error('Error al recuperar el resultado creado');
-      }
-
-      // Registrar trazabilidad con información completa del resultado y paciente
-      await this.traceabilityService.logCreate(
-        EntityType.RESULT,
-        resultWithTransformedDate.resultId,
-        currentUserId,
-        {
-          status: resultWithTransformedDate.status,
-          dateAndHour: resultWithTransformedDate.dateAndHour,
-          observations: resultWithTransformedDate.observations,
-          patientId: resultWithTransformedDate.patient.patientId,
-          patientFullName: resultWithTransformedDate.patient.fullName,
-          patientDocumentType: resultWithTransformedDate.patient.documentType,
-          patientDocumentNumber: resultWithTransformedDate.patient.documentNumber,
-          patientGender: resultWithTransformedDate.patient.gender,
-          patientBirthDate: resultWithTransformedDate.patient.birthDate,
-          patientEmail: resultWithTransformedDate.patient.email,
-          patientPhonePrefix: resultWithTransformedDate.patient.phonePrefix,
-          patientPhoneNumber: resultWithTransformedDate.patient.phoneNumber,
-        },
-      );
-
-      // Retornar solo los datos del resultado creado
-      return {
-        resultId: resultWithTransformedDate.resultId,
-        dateAndHour: resultWithTransformedDate.dateAndHour,
-        observations: resultWithTransformedDate.observations || null,
-        status: resultWithTransformedDate.status,
-      };
-    } catch (error) {
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      console.error('Error creating result:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Crea un resultado con múltiples predicciones (análisis de múltiples imágenes)
-   * El resultado agrupa todas las predicciones de imágenes de un mismo análisis
-   * Registra trazabilidad del resultado creado
-   */
-  async createBatch(
-    createBatchDto: CreateBatchResultsDto,
-    currentUserId: number,
-    currentUserRole: UserRole,
-  ): Promise<ResultCreatedDto> {
-    try {
       // Validar que el paciente existe
       const patient = await this.patientRepository.findOne({
         where: { patientId: createBatchDto.patientId },
@@ -356,6 +320,12 @@ export class ResultsService {
         );
       }
 
+      // Guardar todos los archivos de imagen
+      console.log(`Guardando ${files.length} archivos de imagen...`);
+      const filenames = await this.filesService.savePredictionImages(files);
+      savedFilenames.push(...filenames);
+      console.log(`Archivos guardados exitosamente:`, filenames);
+
       // Crear el resultado principal
       const newResult = this.resultRepository.create({
         status: createBatchDto.status || ResultStatus.PENDING,
@@ -366,16 +336,21 @@ export class ResultsService {
 
       const savedResult = await this.resultRepository.save(newResult);
 
-      // Crear cada predicción asociada al resultado
-      for (const predictionData of createBatchDto.predictions) {
+      // Crear cada predicción asociada al resultado con su archivo correspondiente
+      const createdPredictions: Prediction[] = [];
+      for (let i = 0; i < createBatchDto.predictions.length; i++) {
+        const predictionData = createBatchDto.predictions[i];
+        const filename = filenames[i];
+
         const newPrediction = this.predictionRepository.create({
           prediction: predictionData.prediction,
           confidencePercentage: predictionData.confidencePercentage,
-          imagePath: predictionData.imagePath,
+          imagePath: filename, // Usar el nombre del archivo guardado
           dilution: predictionData.dilution,
           resultId: savedResult.resultId,
         });
-        await this.predictionRepository.save(newPrediction);
+        const savedPrediction = await this.predictionRepository.save(newPrediction);
+        createdPredictions.push(savedPrediction);
       }
 
       // Obtener el resultado completo de la BD
@@ -387,7 +362,18 @@ export class ResultsService {
         throw new Error('Error al recuperar el resultado creado');
       }
 
-      // Registrar trazabilidad con información completa del resultado y paciente
+      // Generar URLs de las imágenes para la trazabilidad
+      const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:8001';
+      const predictionsInfo = createdPredictions.map(pred => ({
+        predictionId: pred.predictionId,
+        prediction: pred.prediction,
+        confidencePercentage: pred.confidencePercentage,
+        imagePath: pred.imagePath,
+        imageUrl: pred.imagePath ? `${apiBaseUrl}/api/v1/files/predictions/${pred.imagePath}` : undefined,
+        dilution: pred.dilution,
+      }));
+
+      // Registrar trazabilidad con información completa del resultado, paciente y predicciones
       await this.traceabilityService.logCreate(
         EntityType.RESULT,
         resultWithTransformedDate.resultId,
@@ -406,8 +392,12 @@ export class ResultsService {
           patientPhonePrefix: patient.phonePrefix,
           patientPhoneNumber: patient.phoneNumber,
           predictionsCount: createBatchDto.predictions.length,
+          // Guardar las predicciones específicas creadas en esta acción
+          predictions: predictionsInfo,
         },
       );
+
+      console.log(`Resultado ${savedResult.resultId} creado exitosamente con ${filenames.length} archivos`);
 
       // Retornar el resultado creado
       return {
@@ -417,10 +407,229 @@ export class ResultsService {
         status: resultWithTransformedDate.status,
       };
     } catch (error) {
+      // Rollback: Si algo falla, eliminar archivos guardados
+      if (savedFilenames.length > 0) {
+        console.error('Error creando resultado, eliminando archivos guardados...');
+        await this.filesService.deletePredictionImages(savedFilenames);
+      }
+
       if (error instanceof BadRequestException) {
         throw error;
       }
-      console.error('Error creating batch results:', error);
+      console.error('Error creating batch results with files:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Agrega nuevas predicciones con archivos a un resultado existente
+   * 
+   * Flujo:
+   * 1. Valida que el resultado exista
+   * 2. Valida permisos (ESTANDAR solo puede agregar a sus propios resultados)
+   * 3. Guarda nuevos archivos de imagen
+   * 4. Crea nuevas predicciones asociadas al resultado
+   * 5. Actualiza diluciones de predicciones existentes si se especificaron
+   * 6. Actualiza observaciones del resultado si se especificaron
+   * 7. Registra trazabilidad
+   * 
+   * @param resultId ID del resultado existente
+   * @param addPredictionsDto Datos de las nuevas predicciones y actualizaciones
+   * @param files Archivos de imagen de las nuevas predicciones
+   * @param currentUserId ID del usuario que realiza la acción
+   * @param currentUserRole Rol del usuario
+   * @returns Resultado actualizado con todas las predicciones
+   */
+  async addPredictionsToResult(
+    resultId: number,
+    addPredictionsDto: AddPredictionsToResultDto,
+    files: Express.Multer.File[],
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ): Promise<ResultDetailDto> {
+    const savedFilenames: string[] = [];
+
+    try {
+      // 1. Verificar que el resultado existe
+      const result = await this.resultRepository.findOne({
+        where: { resultId },
+        relations: ['predictions', 'patient'],
+      });
+
+      if (!result) {
+        throw new NotFoundException(`Resultado con ID ${resultId} no encontrado`);
+      }
+
+      // 2. Validar permisos
+      if (currentUserRole === UserRole.ESTANDAR && result.userId !== currentUserId) {
+        throw new ForbiddenException('No tienes permiso para modificar este resultado');
+      }
+
+      // 3. Validar que el número de archivos coincida con las nuevas predicciones
+      if (files.length !== addPredictionsDto.newPredictions.length) {
+        throw new BadRequestException(
+          `El número de archivos (${files.length}) debe coincidir con el número de nuevas predicciones (${addPredictionsDto.newPredictions.length})`
+        );
+      }
+
+      // 4. Guardar nuevos archivos
+      console.log(`Guardando ${files.length} nuevos archivos de imagen...`);
+      const filenames = await this.filesService.savePredictionImages(files);
+      savedFilenames.push(...filenames);
+      console.log(`Archivos guardados exitosamente:`, filenames);
+
+      // 5. Crear nuevas predicciones
+      for (let i = 0; i < addPredictionsDto.newPredictions.length; i++) {
+        const predictionData = addPredictionsDto.newPredictions[i];
+        const filename = filenames[i];
+
+        const newPrediction = this.predictionRepository.create({
+          prediction: predictionData.prediction,
+          confidencePercentage: predictionData.confidencePercentage,
+          imagePath: filename,
+          dilution: predictionData.dilution,
+          resultId: resultId,
+        });
+        await this.predictionRepository.save(newPrediction);
+      }
+
+      // 6. Actualizar diluciones de predicciones existentes si se especificaron
+      const dilutionChanges: Array<{ predictionId: number; oldDilution: string; newDilution: string; imagePath: string }> = [];
+      if (addPredictionsDto.updatedDilutions && addPredictionsDto.updatedDilutions.length > 0) {
+        for (const update of addPredictionsDto.updatedDilutions) {
+          // Verificar que la predicción pertenece a este resultado
+          const prediction = await this.predictionRepository.findOne({
+            where: { 
+              predictionId: update.predictionId,
+              resultId: resultId 
+            },
+          });
+
+          if (prediction) {
+            // Guardar la dilución anterior con el path de la imagen
+            dilutionChanges.push({
+              predictionId: prediction.predictionId,
+              oldDilution: prediction.dilution,
+              newDilution: update.dilution,
+              imagePath: prediction.imagePath, // Incluir la ruta de la imagen
+            });
+            
+            // Actualizar la dilución
+            await this.predictionRepository.update(
+              update.predictionId,
+              { dilution: update.dilution }
+            );
+          }
+        }
+      }
+
+      // 7. Actualizar observaciones del resultado si se especificaron
+      if (addPredictionsDto.observations !== undefined) {
+        await this.resultRepository.update(resultId, {
+          observations: addPredictionsDto.observations,
+        });
+      }
+
+      // 8. Obtener TODAS las predicciones del resultado (anteriores + nuevas) para la trazabilidad
+      const allPredictions = await this.predictionRepository.find({
+        where: { resultId },
+        order: { predictionId: 'ASC' },
+      });
+
+      // Generar URLs de TODAS las imágenes
+      const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:8001';
+      const allPredictionsInfo = allPredictions.map(pred => ({
+        predictionId: pred.predictionId,
+        prediction: pred.prediction,
+        confidencePercentage: pred.confidencePercentage,
+        imagePath: pred.imagePath,
+        imageUrl: pred.imagePath ? `${apiBaseUrl}/api/v1/files/predictions/${pred.imagePath}` : undefined,
+        dilution: pred.dilution,
+      }));
+
+      // Las últimas N predicciones son las nuevas que acabamos de agregar
+      const newPredictionsInfo = allPredictionsInfo.slice(-addPredictionsDto.newPredictions.length);
+
+      // 9. Registrar trazabilidad consolidada en un único registro
+      const previousValues: any = {
+        predictionsCount: result.predictions?.length || 0,
+        observations: result.observations,
+        // Datos del paciente (sin cambios)
+        patientId: result.patient?.patientId,
+        patientFullName: result.patient?.fullName,
+        patientDocumentType: result.patient?.documentType,
+        patientDocumentNumber: result.patient?.documentNumber,
+        patientGender: result.patient?.gender,
+        patientBirthDate: result.patient?.birthDate,
+        patientEmail: result.patient?.email,
+        patientPhonePrefix: result.patient?.phonePrefix,
+        patientPhoneNumber: result.patient?.phoneNumber,
+      };
+
+      const newValues: any = {
+        predictionsCount: (result.predictions?.length || 0) + addPredictionsDto.newPredictions.length,
+        observations: addPredictionsDto.observations !== undefined ? addPredictionsDto.observations : result.observations,
+        newPredictionsAdded: addPredictionsDto.newPredictions.length,
+        // Guardar TODAS las predicciones del resultado (para mostrarlas en el modal)
+        predictions: allPredictionsInfo,
+        // Guardar las predicciones específicas que se agregaron en esta acción (para referencia)
+        addedPredictions: newPredictionsInfo,
+        // Datos del paciente (sin cambios, mantener los mismos)
+        patientId: result.patient?.patientId,
+        patientFullName: result.patient?.fullName,
+        patientDocumentType: result.patient?.documentType,
+        patientDocumentNumber: result.patient?.documentNumber,
+        patientGender: result.patient?.gender,
+        patientBirthDate: result.patient?.birthDate,
+        patientEmail: result.patient?.email,
+        patientPhonePrefix: result.patient?.phonePrefix,
+        patientPhoneNumber: result.patient?.phoneNumber,
+      };
+
+      // Metadata para campos dinámicos (nombres de archivos para diluciones)
+      const dilutionMetadata: Record<string, string> = {};
+
+      // Agregar campos dinámicos para cada cambio de dilución (campos separados)
+      dilutionChanges.forEach((change, index) => {
+        const shortFilename = extractShortFilename(change.imagePath);
+        const fieldKey = `dilutionUpdated_${index}`; // Campo único por cada cambio
+        
+        // Guardar metadata del nombre de archivo
+        dilutionMetadata[fieldKey] = shortFilename;
+        
+        previousValues[fieldKey] = formatDilution(change.oldDilution);
+        newValues[fieldKey] = formatDilution(change.newDilution);
+      });
+
+      // Agregar metadata si hay cambios de dilución
+      if (Object.keys(dilutionMetadata).length > 0) {
+        newValues._dilutionMetadata = dilutionMetadata;
+      }
+
+      // Usar logUpdateConsolidated para crear UN SOLO registro con toda la información
+      await this.traceabilityService.logUpdateConsolidated(
+        EntityType.RESULT,
+        resultId,
+        currentUserId,
+        previousValues,
+        newValues,
+      );
+
+      console.log(`Resultado ${resultId} actualizado con ${filenames.length} nuevas predicciones`);
+
+      // 10. Retornar resultado actualizado completo
+      return await this.findByIdDetailed(resultId, currentUserId, currentUserRole);
+    } catch (error) {
+      // Rollback: eliminar archivos guardados
+      if (savedFilenames.length > 0) {
+        console.error('Error agregando predicciones, eliminando archivos guardados...');
+        await this.filesService.deletePredictionImages(savedFilenames);
+      }
+
+      if (error instanceof NotFoundException || error instanceof ForbiddenException || error instanceof BadRequestException) {
+        throw error;
+      }
+      console.error('Error adding predictions to result:', error);
       throw error;
     }
   }

@@ -1,7 +1,3 @@
-/**
- * Utilidades para manejo de datos de trazabilidad
- */
-
 import { 
   getConfidenceBadgeType, 
   formatConfidenceText 
@@ -14,11 +10,11 @@ import {
   formatDocumentType,
   formatGender,
   formatDilution,
+  getFieldLabel,
 } from './constants';
 
-/**
- * Formatea una fecha ISO a formato local legible
- */
+export { getFieldLabel };
+
 export const formatDateTime = (isoDate) => {
   if (!isoDate) return '-';
   

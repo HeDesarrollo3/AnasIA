@@ -4,12 +4,14 @@ import axiosClient from '../../config/axios';
  * Servicio para gestión de resultados médicos
  * 
  * Endpoints disponibles:
- * GET  /api/v1/results                    -> Lista paginada de resultados
- * GET  /api/v1/results/:id                -> Detalle de un resultado específico
- * POST /api/v1/results                    -> Crear nuevo resultado
- * PATCH /api/v1/results/:id               -> Actualizar resultado
- * POST /api/v1/results/:id/corrections    -> Crear corrección para un resultado
- * GET  /api/v1/results/:id/corrections    -> Obtener correcciones de un resultado
+ * GET  /api/v1/results                              -> Lista paginada de resultados
+ * GET  /api/v1/results/:id                          -> Detalle de un resultado específico
+ * PATCH /api/v1/results/:id                         -> Actualizar resultado (status/observations)
+ * POST /api/v1/results/batch/with-files             -> Crear resultado con predicciones y archivos
+ * POST /api/v1/results/:id/predictions/with-files   -> Agregar predicciones a resultado existente
+ * POST /api/v1/results/:id/corrections              -> Crear corrección para un resultado
+ * GET  /api/v1/results/:id/corrections              -> Obtener correcciones de un resultado
+ * GET  /api/v1/results/:id/corrections/latest       -> Obtener última corrección de un resultado
  */
 
 const resultsService = {
@@ -63,42 +65,130 @@ const resultsService = {
   },
 
   /**
-   * Crea un nuevo resultado
+   * Crea un resultado con múltiples predicciones Y archivos de imagen
    * 
-   * @param {Object} resultData - Datos del resultado a crear
-   * @param {string} resultData.prediction - Predicción realizada
-   * @param {number} resultData.confidencePercentage - Porcentaje de confianza (0-100)
-   * @param {string} resultData.status - Estado: PENDING | VERIFIED
+   * Este método maneja la subida de archivos y creación del resultado en una sola operación.
+   * Usa multipart/form-data para enviar tanto los archivos como los datos.
+   * 
+   * @param {Object} resultData - Datos del resultado
    * @param {number} resultData.patientId - ID del paciente
-   * @param {number} resultData.userId - ID del usuario que crea el resultado
+   * @param {number} resultData.userId - ID del usuario
+   * @param {Array} resultData.predictions - Array de predicciones (SIN imagePath)
+   * @param {string} resultData.predictions[].prediction - Predicción
+   * @param {number} resultData.predictions[].confidencePercentage - Confianza
+   * @param {string} resultData.predictions[].dilution - Dilución
    * @param {string} resultData.observations - Observaciones (opcional)
-   * @returns {Promise<Object>} Resultado creado (ResultDetailDto)
+   * @param {string} resultData.status - Estado (opcional)
+   * @param {File[]} imageFiles - Array de archivos de imagen (File objects)
+   * @returns {Promise<Object>} Resultado creado
    */
-  crearResultado: async (resultData) => {
+  crearResultadosBatchConArchivos: async (resultData, imageFiles) => {
     try {
-      const { data } = await axiosClient.post('/results', resultData);
+      // Validar que hay archivos
+      if (!imageFiles || imageFiles.length === 0) {
+        throw new Error('Debe proporcionar al menos una imagen');
+      }
+
+      // Validar que el número de archivos coincide con las predicciones
+      if (imageFiles.length !== resultData.predictions.length) {
+        throw new Error(
+          `El número de imágenes (${imageFiles.length}) debe coincidir con el número de predicciones (${resultData.predictions.length})`
+        );
+      }
+
+      // Crear FormData
+      const formData = new FormData();
+
+      // Agregar archivos
+      imageFiles.forEach(file => {
+        formData.append('images', file);
+      });
+
+      // Agregar datos como JSON string
+      formData.append('data', JSON.stringify(resultData));
+
+      // Hacer la petición
+      const { data } = await axiosClient.post('/results/batch/with-files', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
       return data;
     } catch (error) {
-      console.error('Error al crear resultado:', error);
+      console.error('Error al crear resultados con archivos:', error);
       throw error;
     }
   },
 
   /**
-   * Actualiza parcialmente un resultado
+   * Agrega nuevas predicciones con archivos a un resultado existente
    * 
-   * @param {number} resultId - ID del resultado a actualizar
-   * @param {Object} updateData - Datos a actualizar
-   * @param {string} updateData.status - Nuevo estado (opcional)
-   * @param {string} updateData.observations - Nuevas observaciones (opcional)
-   * @returns {Promise<Object>} Resultado actualizado (ResultDetailDto)
+   * Permite continuar un análisis agregando más imágenes al mismo resultado.
+   * También actualiza diluciones de predicciones existentes si se modificaron.
+   * 
+   * @param {number} resultId - ID del resultado existente
+   * @param {Object} addData - Datos de las nuevas predicciones
+   * @param {Array} addData.newPredictions - Nuevas predicciones (SIN imagePath)
+   * @param {Array} addData.updatedDilutions - Diluciones actualizadas de predicciones existentes
+   * @param {number} addData.updatedDilutions[].predictionId - ID de la predicción
+   * @param {string} addData.updatedDilutions[].dilution - Nueva dilución
+   * @param {string} addData.observations - Observaciones actualizadas (opcional)
+   * @param {File[]} imageFiles - Array de nuevos archivos de imagen
+   * @returns {Promise<Object>} Resultado actualizado
    */
-  actualizarResultado: async (resultId, updateData) => {
+  agregarPrediccionesAResultado: async (resultId, addData, imageFiles) => {
     try {
-      const { data } = await axiosClient.patch(`/results/${resultId}`, updateData);
+      // Validar que hay archivos
+      if (!imageFiles || imageFiles.length === 0) {
+        throw new Error('Debe proporcionar al menos una imagen nueva');
+      }
+
+      // Validar que el número de archivos coincide con las nuevas predicciones
+      if (imageFiles.length !== addData.newPredictions.length) {
+        throw new Error(
+          `El número de imágenes (${imageFiles.length}) debe coincidir con el número de nuevas predicciones (${addData.newPredictions.length})`
+        );
+      }
+
+      // Crear FormData
+      const formData = new FormData();
+
+      // Agregar archivos
+      imageFiles.forEach(file => {
+        formData.append('images', file);
+      });
+
+      // Agregar datos como JSON string
+      formData.append('data', JSON.stringify(addData));
+
+      // Hacer la petición
+      const { data } = await axiosClient.post(`/results/${resultId}/predictions/with-files`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
       return data;
     } catch (error) {
-      console.error(`Error al actualizar resultado ${resultId}:`, error);
+      console.error('Error al agregar predicciones al resultado:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Actualiza solo el estado de un resultado
+   * 
+   * @param {number} resultId - ID del resultado
+   * @param {string} status - Nuevo estado (PENDING, CORRECTED, VERIFIED)
+   * @returns {Promise<Object>} Resultado actualizado
+   */
+  actualizarEstado: async (resultId, status) => {
+    try {
+      const { data } = await axiosClient.patch(`/results/${resultId}`, { status });
+      return data;
+    } catch (error) {
+      console.error(`Error al actualizar estado del resultado ${resultId}:`, error);
       throw error;
     }
   },
@@ -153,68 +243,6 @@ const resultsService = {
       return data;
     } catch (error) {
       console.error(`Error al obtener última corrección del resultado ${resultId}:`, error);
-      throw error;
-    }
-  },
-
-  /**
-   * Crea múltiples resultados en batch (para análisis de múltiples imágenes)
-   * 
-   * @param {Object} batchData - Datos del batch de resultados
-   * @param {number} batchData.patientId - ID del paciente
-   * @param {number} batchData.userId - ID del usuario que crea los resultados
-   * @param {Array} batchData.predictions - Array de predicciones individuales
-   * @param {string} batchData.predictions[].prediction - Predicción (NUCLEAR, MITOTICO, NEGATIVO, CITOPLASMATICO)
-   * @param {number} batchData.predictions[].confidencePercentage - Porcentaje de confianza (0-100)
-   * @param {string} batchData.predictions[].dilution - Dilución de la muestra (5, 10, 15, 20)
-   * @param {string} batchData.predictions[].imagePath - Ruta completa o relativa de la imagen
-   * @param {string} batchData.observations - Observaciones generales (opcional)
-   * @param {string} batchData.status - Estado del resultado (PENDING, CORRECTED, VERIFIED) (opcional)
-   * @returns {Promise<Object>} Resultado creado con todas las predicciones
-   */
-  crearResultadosBatch: async (batchData) => {
-    try {
-      const { data } = await axiosClient.post('/results/batch', batchData);
-      return data;
-    } catch (error) {
-      console.error('Error al crear resultados en batch:', error);
-      throw error;
-    }
-  },
-
-  /**
-   * Actualiza solo el estado de un resultado
-   * 
-   * @param {number} resultId - ID del resultado
-   * @param {string} status - Nuevo estado (PENDING, CORRECTED, VERIFIED)
-   * @returns {Promise<Object>} Resultado actualizado
-   */
-  actualizarEstado: async (resultId, status) => {
-    try {
-      const { data } = await axiosClient.patch(`/results/${resultId}`, { status });
-      return data;
-    } catch (error) {
-      console.error(`Error al actualizar estado del resultado ${resultId}:`, error);
-      throw error;
-    }
-  },
-
-  /**
-   * Actualiza múltiples resultados a un estado específico
-   * 
-   * @param {number[]} resultIds - Array de IDs de resultados
-   * @param {string} status - Nuevo estado (PENDING, CORRECTED, VERIFIED)
-   * @returns {Promise<Object[]>} Array de resultados actualizados
-   */
-  actualizarEstadosBatch: async (resultIds, status) => {
-    try {
-      const promises = resultIds.map(id => 
-        axiosClient.patch(`/results/${id}`, { status })
-      );
-      const responses = await Promise.all(promises);
-      return responses.map(response => response.data);
-    } catch (error) {
-      console.error('Error al actualizar estados en batch:', error);
       throw error;
     }
   }

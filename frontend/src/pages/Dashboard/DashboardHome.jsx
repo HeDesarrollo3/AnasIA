@@ -56,14 +56,15 @@ const DashboardHome = () => {
 
   const handleVerify = async (id) => {
     try {
-      // TODO: Implementar lógica de verificación (actualizar estado en backend)
-      // await resultsService.actualizarResultado(id, { status: 'VERIFIED' });
+      // Actualizar estado del resultado a VERIFIED
+      await resultsService.actualizarEstado(id, 'VERIFIED');
       
       mostrarExito('Examen verificado exitosamente', {
         titulo: 'Verificación Completada'
       });
       
-      // Recargar datos
+      // Cerrar modal y recargar datos
+      setSelectedExam(null);
       refresh();
     } catch (err) {
       const errorMessage = err.response?.data?.message || 'No se pudo verificar el examen. Por favor, intenta nuevamente.';

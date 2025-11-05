@@ -1,20 +1,24 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { colors } from '../../config/colors';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import ModalBase from '../ui/ModalBase';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import PredictionImage from '../ui/PredictionImage';
 import { FileText } from 'lucide-react';
 import { getFormattedClassName } from '../../config/classMapping';
-import { getConfidenceBadgeType, formatConfidenceText, getPredictionClassBadgeType } from '../../config/confidenceConfig';
+import { getConfidenceBadgeType, formatConfidenceText, getPredictionClassBadgeType, getConfidenceColors } from '../../config/confidenceConfig';
 import { formatFieldValue, getValidationBadgeType } from '../../services/utils/traceabilityUtils';
-import { formatDilution, formatDocumentWithNumber, formatGender } from '../../services/utils/constants';
+import { formatDilution, formatDocumentWithNumber, formatGender, extractShortFilename } from '../../services/utils/constants';
 
 /**
  * Modal para mostrar los detalles completos de un examen pendiente de verificación
  * Muestra todas las predicciones individuales con sus imágenes
  */
 const ExamDetailModal = ({ exam, onClose, onVerify, isLoading = false }) => {
+  const navigate = useNavigate();
+
   if (!exam && !isLoading) return null;
 
   return (
@@ -27,24 +31,40 @@ const ExamDetailModal = ({ exam, onClose, onVerify, isLoading = false }) => {
       maxWidth="max-w-4xl"
       footer={
         !isLoading && exam && (
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-between gap-3">
             <Button
               variant="secondary"
               onClick={onClose}
             >
               Cerrar
             </Button>
-            {onVerify && (
+            <div className="flex gap-3">
               <Button
                 variant="primary"
                 onClick={() => {
-                  onVerify(exam.resultId);
+                  // Navegar a la página de ANAs con el resultado actual
+                  navigate('/dashboard/anas', {
+                    state: {
+                      existingResult: exam
+                    }
+                  });
                   onClose();
                 }}
               >
-                Verificar Examen
+                Continuar análisis
               </Button>
-            )}
+              <Button
+                variant="verified"
+                onClick={async () => {
+                  if (onVerify) {
+                    await onVerify(exam.resultId);
+                  }
+                  onClose();
+                }}
+              >
+                Verificar examen
+              </Button>
+            </div>
           </div>
         )
       }
@@ -161,21 +181,36 @@ const ExamDetailModal = ({ exam, onClose, onVerify, isLoading = false }) => {
             </h4>
           </div>
           {exam.predictions && exam.predictions.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {exam.predictions.map((prediction, index) => (
                 <div 
                   key={prediction.predictionId || index} 
-                  className="border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow"
+                  className="border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow"
                 >
-                  {/* Información de la Predicción (sin imagen) */}
+                  {/* Imagen de Predicción */}
+                  <div className="aspect-square bg-gray-100 rounded-md mb-3 overflow-hidden">
+                    <PredictionImage
+                      imageUrl={prediction.imageUrl}
+                      imagePath={prediction.imagePath}
+                      alt={`Predicción ${index + 1}`}
+                      className="w-full h-full object-cover"
+                      showFilename={false}
+                    />
+                  </div>
+
+                  {/* Información de la Predicción */}
                   <div className="space-y-2">
                     {/* Nombre del archivo */}
                     <div>
                       <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
                         Archivo
                       </label>
-                      <p className="text-sm font-medium" style={{ color: colors.text.primary }}>
-                        {prediction.imagePath || `Imagen ${index + 1}`}
+                      <p 
+                        className="text-sm font-medium truncate" 
+                        style={{ color: colors.text.primary }}
+                        title={prediction.imagePath}
+                      >
+                        {prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Imagen ${index + 1}`}
                       </p>
                     </div>
 
@@ -196,12 +231,11 @@ const ExamDetailModal = ({ exam, onClose, onVerify, isLoading = false }) => {
                       </label>
                       <div className="flex items-center gap-2">
                         <div className="flex-1 bg-gray-200 rounded-full h-2">
-                          <div 
+                          <div
                             className="h-2 rounded-full transition-all"
-                            style={{ 
+                            style={{
                               width: `${prediction.confidencePercentage}%`,
-                              backgroundColor: prediction.confidencePercentage >= 90 ? '#10b981' : 
-                                             prediction.confidencePercentage >= 80 ? '#f59e0b' : '#ef4444'
+                              backgroundColor: getConfidenceColors(prediction.confidencePercentage).bg
                             }}
                           />
                         </div>

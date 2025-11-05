@@ -48,6 +48,40 @@ export const formatDilution = (dilution) => {
 };
 
 // =============================================================================
+// UTILIDADES DE ARCHIVOS
+// =============================================================================
+
+/**
+ * Extrae el nombre corto del archivo desde una ruta completa
+ * Elimina el timestamp y UUID del formato: uuid-timestamp-filename.ext
+ * 
+ * @param {string} filePath - Ruta completa del archivo
+ * @returns {string} Nombre corto del archivo
+ * 
+ * @example
+ * extractShortFilename('abc123-1234567890-imagen.jpg') // 'imagen.jpg'
+ * extractShortFilename('/uploads/abc123-1234567890-foto.png') // 'foto.png'
+ * extractShortFilename('simple-file.jpg') // 'simple-file.jpg'
+ */
+export const extractShortFilename = (filePath) => {
+  if (!filePath) return '';
+  
+  // Obtener solo el nombre del archivo (sin directorio)
+  const filename = filePath.split(/[/\\]/).pop();
+  
+  // Patrón para archivos con formato: uuid-timestamp-originalname.ext
+  // Captura todo después del segundo guion
+  const match = filename.match(/^[a-f0-9-]+-\d+-(.+)$/i);
+  
+  if (match && match[1]) {
+    return match[1]; // Devolver solo el nombre original
+  }
+  
+  // Si no coincide con el patrón, devolver el nombre completo
+  return filename;
+};
+
+// =============================================================================
 // TIPOS DE DOCUMENTO
 // =============================================================================
 
@@ -354,6 +388,58 @@ export const formatEntityType = (entityType) => {
 };
 
 // =============================================================================
+// ETIQUETAS DE CAMPOS (FIELD LABELS)
+// =============================================================================
+
+/**
+ * Mapeo de nombres de campos técnicos a etiquetas amigables para el usuario
+ * Usado principalmente en trazabilidad y vistas de detalle
+ */
+export const FIELD_LABELS_MAP = {
+  // Campos de resultados y predicciones
+  'predictionsCount': 'Cantidad de imágenes analizadas',
+  'newPredictionsAdded': 'Nuevas imágenes agregadas',
+  'dilutionsUpdated': 'Diluciones modificadas',
+  
+  // Campos de pacientes
+  'patientId': 'ID del paciente',
+  'patientFullName': 'Nombre completo del paciente',
+  'patientDocumentType': 'Tipo de documento del paciente',
+  'patientDocumentNumber': 'Número de documento del paciente',
+  'patientGender': 'Género del paciente',
+  'patientBirthDate': 'Fecha de nacimiento del paciente',
+  'patientEmail': 'Correo electrónico del paciente',
+  'patientPhonePrefix': 'Prefijo telefónico del paciente',
+  'patientPhoneNumber': 'Número de teléfono del paciente',
+  
+  // Campos generales
+  'status': 'Estado',
+  'dateAndHour': 'Fecha y hora',
+  'observations': 'Observaciones',
+  'fullName': 'Nombre completo',
+  'documentType': 'Tipo de documento',
+  'documentNumber': 'Número de documento',
+  'email': 'Correo electrónico',
+  'phoneNumber': 'Número de teléfono',
+  'phonePrefix': 'Prefijo telefónico',
+  'gender': 'Género',
+  'birthDate': 'Fecha de nacimiento',
+  'role': 'Rol',
+  'username': 'Usuario',
+  'position': 'Cargo',
+  'isActive': 'Estado activo',
+};
+
+/**
+ * Obtiene la etiqueta amigable para un nombre de campo
+ * @param {string} fieldName - Nombre técnico del campo
+ * @returns {string} Etiqueta amigable para mostrar al usuario
+ */
+export const getFieldLabel = (fieldName) => {
+  return FIELD_LABELS_MAP[fieldName] || fieldName;
+};
+
+// =============================================================================
 // PREFIJOS TELEFÓNICOS
 // =============================================================================
 
@@ -367,64 +453,52 @@ export const PHONE_PREFIXES = [
   { value: '+52', label: '+52 (México)' },
 ];
 
-// =============================================================================
-// EXPORTACIONES POR DEFECTO
-// =============================================================================
-
-/**
- * Objeto con todas las constantes exportadas
- */
-export default {
-  // Diluciones
+const constants = {
   DILUTION_OPTIONS,
   DILUTION_MAP,
   formatDilution,
   
-  // Documentos
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_MAP,
   formatDocumentType,
   getDocumentTypeInitials,
   formatDocumentWithNumber,
   
-  // Géneros
   GENDERS,
   GENDER_MAP,
   formatGender,
   
-  // Roles
   USER_ROLES,
   ROLE_BACKEND_TO_FRONTEND,
   ROLE_FRONTEND_TO_BACKEND,
   formatRoleBackendToFrontend,
   formatRoleFrontendToBackend,
   
-  // Estados de resultados
   RESULT_STATUSES,
   RESULT_STATUS_MAP,
   formatResultStatus,
   
-  // Estados de usuario
   USER_STATUSES,
   USER_STATUS_BACKEND_TO_FRONTEND,
   USER_STATUS_FRONTEND_TO_BACKEND,
   formatUserStatusBackendToFrontend,
   formatUserStatusFrontendToBackend,
   
-  // Booleanos
   BOOLEAN_MAP,
   formatBoolean,
   
-  // Actividades
   ACTIVITY_TYPES,
   ACTIVITY_TYPE_MAP,
   formatActivityType,
   
-  // Entidades
   ENTITY_TYPES,
   ENTITY_TYPE_MAP,
   formatEntityType,
   
-  // Teléfonos
+  FIELD_LABELS_MAP,
+  getFieldLabel,
+  
   PHONE_PREFIXES,
 };
+
+export default constants;

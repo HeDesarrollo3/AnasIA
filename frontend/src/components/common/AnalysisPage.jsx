@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { colors } from '../../config/colors';
 import Dropzone from '../ui/Dropzone';
 import ImagePreview from '../ui/ImagePreview';
@@ -6,16 +7,21 @@ import AnalysisResults from '../ui/AnalysisResults';
 import Button from '../ui/Button';
 import PatientRegistrationForm from './PatientRegistrationForm';
 import VerifyResultsModal from './VerifyResultsModal';
+import PredictionImage from '../ui/PredictionImage';
+import Badge from '../ui/Badge';
 import useNotificaciones from '../../hooks/useNotificaciones';
 import useAuth from '../../hooks/useAuth';
 import { predictImages } from '../../services/api/predictionService';
 import resultsService from '../../services/api/resultsService';
-import { normalizePredictionToEnum } from '../../config/classMapping';
+import { normalizePredictionToEnum, getFormattedClassName } from '../../config/classMapping';
+import { getConfidenceBadgeType, formatConfidenceText, getPredictionClassBadgeType, getConfidenceColors } from '../../config/confidenceConfig';
+import { DILUTION_OPTIONS } from '../../services/utils/constants';
 
 /**
  * Componente unificado para análisis de imágenes médicas
  * Reemplaza la duplicación entre diferentes tipos de análisis
  * Incluye registro de paciente antes del análisis
+ * Soporta agregar nuevas imágenes a un resultado existente
  */
 const AnalysisPage = ({ 
   title, 
@@ -23,6 +29,8 @@ const AnalysisPage = ({
   analysisType,
   patterns = [] 
 }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [analysisResults, setAnalysisResults] = useState([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -33,8 +41,61 @@ const AnalysisPage = ({
   const [showImageUpload, setShowImageUpload] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [dilutions, setDilutions] = useState({}); // Estado para diluciones por imagen
+  const [existingResult, setExistingResult] = useState(null); // Resultado existente
+  const [existingPredictions, setExistingPredictions] = useState([]); // Predicciones previas
   const { mostrarExito, mostrarInfo, mostrarError } = useNotificaciones();
   const { usuario } = useAuth();
+
+  /**
+   * Efecto para manejar resultado existente desde navegación
+   */
+  useEffect(() => {
+    // Verificar si ya se procesó este resultado para evitar duplicados
+    const processedResultId = sessionStorage.getItem('processedResultId');
+    
+    if (location.state?.existingResult && processedResultId !== String(location.state.existingResult.resultId)) {
+      const result = location.state.existingResult;
+      
+      // Configurar paciente
+      if (result.patient) {
+        setCurrentPatient(result.patient);
+        setShowImageUpload(true);
+      }
+      
+      // Configurar resultado existente
+      setExistingResult(result);
+      
+      // Guardar predicciones existentes con sus diluciones
+      if (result.predictions && result.predictions.length > 0) {
+        setExistingPredictions(result.predictions);
+        
+        // Inicializar diluciones de predicciones existentes
+        const existingDilutions = {};
+        result.predictions.forEach((pred, index) => {
+          existingDilutions[`existing-${index}`] = pred.dilution || '5';
+        });
+        setDilutions(existingDilutions);
+      }
+      
+      // Configurar observaciones si existen (como base)
+      if (result.observations) {
+        setObservations(result.observations);
+      }
+      
+      // Marcar como procesado
+      sessionStorage.setItem('processedResultId', String(result.resultId));
+      
+      // Mostrar notificación solo una vez
+      mostrarInfo(
+        'Puede agregar y analizar nuevas imágenes para este paciente. Las imágenes previamente analizadas se muestran en la sección de predicciones existentes.',
+        { titulo: 'Continuar con Análisis' }
+      );
+      
+      // Limpiar el state de location para evitar re-procesamiento
+      window.history.replaceState({}, document.title);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Solo ejecutar al montar el componente
 
   const handleFilesSelect = (files) => {
     setSelectedFiles(prev => [...prev, ...files]);
@@ -100,9 +161,7 @@ const AnalysisPage = ({
     } catch (error) {
       console.error('Error en análisis:', error);
       setAnalysisError(error.message || 'Error al procesar las imágenes');
-      mostrarError('Error al conectar con el servicio de análisis', {
-        titulo: 'Error de Conexión'
-      });
+      mostrarError('Error al conectar con el servicio de análisis');
     } finally {
       setIsAnalyzing(false);
     }
@@ -133,7 +192,9 @@ const AnalysisPage = ({
 
   /**
    * Confirmar resultados sin correcciones
-   * AHORA guarda los resultados al confirmar (no antes)
+   * Guarda los resultados con los archivos de imagen
+   * Si hay un resultado existente, agrega las predicciones a ese resultado
+   * Si no, crea un nuevo resultado
    */
   const handleConfirmResults = async () => {
     if (!currentPatient || analysisResults.length === 0) {
@@ -151,50 +212,94 @@ const AnalysisPage = ({
     }
 
     try {
-      // Preparar datos para el batch
-      const resultsToSave = analysisResults
+      // Preparar datos de las predicciones (SIN imagePath, los archivos van aparte)
+      const predictions = analysisResults
         .filter(result => !result.error)
         .map((result, index) => ({
-          prediction: normalizePredictionToEnum(result.classifierPrediction), // ¡NORMALIZAR!
+          prediction: normalizePredictionToEnum(result.classifierPrediction),
           confidencePercentage: result.confidence || 0,
-          dilution: dilutions[index] || '5', // Dilución seleccionada por el usuario o por defecto 1:5
-          imagePath: result.fileName // Nombre del archivo
+          dilution: dilutions[index] || '5',
         }));
 
-      if (resultsToSave.length === 0) {
+      if (predictions.length === 0) {
         mostrarError('No hay resultados válidos para guardar', {
           titulo: 'Error'
         });
         return;
       }
 
-      // Crear y guardar resultados directamente como VERIFIED
-      await resultsService.crearResultadosBatch({
-        patientId: currentPatient.patientId,
-        userId: usuario.userId,
-        predictions: resultsToSave, // Cambiar 'results' a 'predictions' para coincidir con el DTO
-        observations: observations || undefined,
-        status: 'VERIFIED' // Estado VERIFIED al confirmar
-      });
-      
-      mostrarExito('Resultados confirmados y guardados exitosamente', {
-        titulo: 'Confirmación Exitosa'
-      });
+      // Obtener los archivos originales (File objects)
+      const imageFiles = selectedFiles.filter((_, index) => 
+        !analysisResults[index]?.error
+      );
+
+      // Si hay un resultado existente, agregar predicciones a ese resultado
+      if (existingResult && existingResult.resultId) {
+        // Preparar diluciones actualizadas de predicciones existentes
+        const updatedDilutions = [];
+        existingPredictions.forEach((pred, index) => {
+          const key = `existing-${index}`;
+          if (dilutions[key] && dilutions[key] !== pred.dilution) {
+            updatedDilutions.push({
+              predictionId: pred.predictionId,
+              dilution: dilutions[key]
+            });
+          }
+        });
+
+        // Datos para agregar predicciones
+        const addData = {
+          newPredictions: predictions,
+          updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
+          observations: observations || undefined
+        };
+
+        await resultsService.agregarPrediccionesAResultado(
+          existingResult.resultId,
+          addData,
+          imageFiles
+        );
+
+        mostrarExito('Nuevas predicciones agregadas y resultado actualizado exitosamente', {
+          titulo: 'Actualización Exitosa'
+        });
+      } else {
+        // Crear nuevo resultado si no hay uno existente
+        const resultData = {
+          patientId: currentPatient.patientId,
+          userId: usuario.userId,
+          predictions,
+          observations: observations || undefined,
+          status: 'VERIFIED'
+        };
+
+        await resultsService.crearResultadosBatchConArchivos(resultData, imageFiles);
+        
+        mostrarExito('Resultados confirmados y guardados exitosamente', {
+          titulo: 'Confirmación Exitosa'
+        });
+      }
       
       // Limpiar después de confirmar
       handleClearFiles();
       setShowVerifyModal(false);
+      
+      // Limpiar sessionStorage para evitar confusión
+      sessionStorage.removeItem('processedResultId');
+      
+      // Redirigir a inicio
+      navigate('/dashboard/inicio');
     } catch (error) {
       console.error('Error al confirmar resultados:', error);
-      mostrarError('Error al guardar los resultados confirmados', {
-        titulo: 'Error de Confirmación'
-      });
+      mostrarError(error.response?.data?.message || 'Error al guardar los resultados confirmados');
     }
   };
 
   /**
    * Guardar correcciones de resultados
-   * AHORA guarda los resultados con correcciones al guardar (no antes)
+   * Guarda los resultados con correcciones y archivos de imagen
+   * Si hay un resultado existente, agrega las predicciones a ese resultado
+   * Si no, crea un nuevo resultado
    */
   const handleCorrectResults = async (correctionData) => {
     if (!currentPatient || analysisResults.length === 0) {
@@ -215,50 +320,99 @@ const AnalysisPage = ({
       const { corrections, observations: correctionObservations } = correctionData;
       
       // Preparar resultados: algunos tendrán correcciones, otros no
-      const resultsToSave = analysisResults
+      const predictions = analysisResults
         .filter(result => !result.error)
         .map((result, index) => {
           const correctedValue = corrections[index];
           
           return {
-            prediction: normalizePredictionToEnum(correctedValue || result.classifierPrediction), // ¡NORMALIZAR!
+            prediction: normalizePredictionToEnum(correctedValue || result.classifierPrediction),
             confidencePercentage: result.confidence || 0,
-            dilution: dilutions[index] || '5', // Dilución seleccionada por el usuario o por defecto 1:5
-            imagePath: result.fileName // Nombre del archivo
+            dilution: dilutions[index] || '5',
           };
         });
 
-      if (resultsToSave.length === 0) {
+      if (predictions.length === 0) {
         mostrarError('No hay resultados válidos para guardar', {
           titulo: 'Error'
         });
         return;
       }
 
-      // Guardar resultados en batch con estado CORRECTED
-      await resultsService.crearResultadosBatch({
-        patientId: currentPatient.patientId,
-        userId: usuario.userId,
-        predictions: resultsToSave, // Cambiar 'results' a 'predictions'
-        observations: correctionObservations || observations || undefined,
-        status: 'CORRECTED' // Estado CORRECTED cuando hay correcciones
-      });
+      // Obtener los archivos originales
+      const imageFiles = selectedFiles.filter((_, index) => 
+        !analysisResults[index]?.error
+      );
+
+      const finalObservations = correctionObservations || observations || undefined;
+
+      // Si hay un resultado existente, agregar predicciones a ese resultado
+      if (existingResult && existingResult.resultId) {
+        // Preparar diluciones actualizadas de predicciones existentes
+        const updatedDilutions = [];
+        existingPredictions.forEach((pred, index) => {
+          const key = `existing-${index}`;
+          if (dilutions[key] && dilutions[key] !== pred.dilution) {
+            updatedDilutions.push({
+              predictionId: pred.predictionId,
+              dilution: dilutions[key]
+            });
+          }
+        });
+
+        // Datos para agregar predicciones
+        const addData = {
+          newPredictions: predictions,
+          updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
+          observations: finalObservations
+        };
+
+        await resultsService.agregarPrediccionesAResultado(
+          existingResult.resultId,
+          addData,
+          imageFiles
+        );
+
+        mostrarExito('Nuevas predicciones con correcciones agregadas exitosamente', {
+          titulo: 'Actualización Exitosa'
+        });
+      } else {
+        // Crear nuevo resultado con correcciones
+        const resultData = {
+          patientId: currentPatient.patientId,
+          userId: usuario.userId,
+          predictions,
+          observations: finalObservations,
+          status: 'CORRECTED'
+        };
+
+        await resultsService.crearResultadosBatchConArchivos(resultData, imageFiles);
       
-      mostrarExito('Resultados guardados con correcciones exitosamente', {
-        titulo: 'Guardado Exitoso'
-      });
+        mostrarExito('Resultados guardados con correcciones exitosamente', {
+          titulo: 'Guardado Exitoso'
+        });
+      }
       
       // Limpiar después de guardar correcciones
       handleClearFiles();
       setShowVerifyModal(false);
+      
+      // Limpiar sessionStorage
+      sessionStorage.removeItem('processedResultId');
+      
+      // Redirigir a inicio
+      navigate('/dashboard/inicio');
     } catch (error) {
       console.error('Error al guardar correcciones:', error);
-      mostrarError('Error al guardar las correcciones', {
-        titulo: 'Error de Corrección'
-      });
+      mostrarError(error.response?.data?.message || 'Error al guardar las correcciones');
     }
   };
 
+  /**
+   * Validar después - guardar con estado PENDING
+   * Si hay un resultado existente, agrega las predicciones a ese resultado
+   * Si no, crea un nuevo resultado
+   */
   const handleValidateLater = async () => {
     if (!currentPatient || analysisResults.length === 0) {
       mostrarError('No hay resultados para guardar', {
@@ -275,43 +429,85 @@ const AnalysisPage = ({
     }
 
     try {
-      // Preparar datos para el batch
-      const resultsToSave = analysisResults
+      // Preparar datos de predicciones
+      const predictions = analysisResults
         .filter(result => !result.error)
         .map((result, index) => ({
-          prediction: normalizePredictionToEnum(result.classifierPrediction), // ¡NORMALIZAR!
+          prediction: normalizePredictionToEnum(result.classifierPrediction),
           confidencePercentage: result.confidence || 0,
-          dilution: dilutions[index] || '5', // Dilución seleccionada por el usuario o por defecto 1:5
-          imagePath: result.fileName // Nombre del archivo
+          dilution: dilutions[index] || '5',
         }));
 
-      if (resultsToSave.length === 0) {
+      if (predictions.length === 0) {
         mostrarError('No hay resultados válidos para guardar', {
           titulo: 'Error'
         });
         return;
       }
 
-      // Guardar resultados en batch con estado PENDING
-      await resultsService.crearResultadosBatch({
-        patientId: currentPatient.patientId,
-        userId: usuario.userId,
-        predictions: resultsToSave, // Cambiar 'results' a 'predictions'
-        observations: observations || undefined,
-        status: 'PENDING' // Estado PENDING para validar después
-      });
-      
-      mostrarExito('Resultados guardados para validación posterior', {
-        titulo: 'Guardado Exitoso'
-      });
+      // Obtener los archivos originales
+      const imageFiles = selectedFiles.filter((_, index) => 
+        !analysisResults[index]?.error
+      );
+
+      // Si hay un resultado existente, agregar predicciones a ese resultado
+      if (existingResult && existingResult.resultId) {
+        // Preparar diluciones actualizadas de predicciones existentes
+        const updatedDilutions = [];
+        existingPredictions.forEach((pred, index) => {
+          const key = `existing-${index}`;
+          if (dilutions[key] && dilutions[key] !== pred.dilution) {
+            updatedDilutions.push({
+              predictionId: pred.predictionId,
+              dilution: dilutions[key]
+            });
+          }
+        });
+
+        // Datos para agregar predicciones
+        const addData = {
+          newPredictions: predictions,
+          updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
+          observations: observations || undefined
+        };
+
+        await resultsService.agregarPrediccionesAResultado(
+          existingResult.resultId,
+          addData,
+          imageFiles
+        );
+
+        mostrarExito('Nuevas predicciones agregadas para validación posterior', {
+          titulo: 'Actualización Exitosa'
+        });
+      } else {
+        // Crear nuevo resultado con estado PENDING
+        const resultData = {
+          patientId: currentPatient.patientId,
+          userId: usuario.userId,
+          predictions,
+          observations: observations || undefined,
+          status: 'PENDING'
+        };
+
+        await resultsService.crearResultadosBatchConArchivos(resultData, imageFiles);
+        
+        mostrarExito('Resultados guardados para validación posterior', {
+          titulo: 'Guardado Exitoso'
+        });
+      }
       
       // Limpiar interfaz
       handleClearFiles();
+      
+      // Limpiar sessionStorage
+      sessionStorage.removeItem('processedResultId');
+      
+      // Redirigir a inicio
+      navigate('/dashboard/inicio');
     } catch (error) {
       console.error('Error al guardar resultados:', error);
-      mostrarError('Error al guardar los resultados', {
-        titulo: 'Error al Guardar'
-      });
+      mostrarError(error.response?.data?.message || 'Error al guardar los resultados');
     }
   };
 
@@ -426,13 +622,134 @@ const AnalysisPage = ({
         </div>
       )}
 
+      {/* Sección de Predicciones Existentes */}
+      {existingPredictions.length > 0 && (
+        <div className="bg-white p-6 rounded-lg shadow-md mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <div 
+              className="w-1 h-5 rounded-full"
+              style={{ backgroundColor: colors.primary.red }}
+            />
+            <h2 
+              className="text-xl font-semibold text-left"
+              style={{ color: colors.text.dark }}
+            >
+              Predicciones Existentes ({existingPredictions.length})
+            </h2>
+          </div>
+          <p className="text-sm text-gray-600 mb-6">
+            Imágenes previamente analizadas para este resultado
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {existingPredictions.map((prediction, index) => (
+              <div 
+                key={prediction.predictionId || index} 
+                className="border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow"
+              >
+                {/* Imagen de Predicción */}
+                <div className="aspect-square bg-gray-100 rounded-md mb-3 overflow-hidden">
+                  <PredictionImage
+                    imageUrl={prediction.imageUrl}
+                    imagePath={prediction.imagePath}
+                    alt={`Predicción existente ${index + 1}`}
+                    className="w-full h-full object-cover"
+                    showFilename={false}
+                  />
+                </div>
+
+                {/* Información de la Predicción */}
+                <div className="space-y-2">
+                  {/* Nombre del archivo */}
+                  <div>
+                    <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                      Archivo
+                    </label>
+                    <p 
+                      className="text-sm font-medium truncate" 
+                      style={{ color: colors.text.primary }}
+                      title={prediction.imagePath}
+                    >
+                      {prediction.imagePath ? prediction.imagePath.split(/[/\\]/).pop() : `Imagen ${index + 1}`}
+                    </p>
+                  </div>
+
+                  {/* Predicción */}
+                  <div>
+                    <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                      Predicción
+                    </label>
+                    <Badge type={getPredictionClassBadgeType(prediction.prediction)}>
+                      {getFormattedClassName(prediction.prediction)}
+                    </Badge>
+                  </div>
+
+                  {/* Confianza */}
+                  <div>
+                    <label className="text-xs font-medium block mb-1" style={{ color: colors.text.secondary }}>
+                      Confianza
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-gray-200 rounded-full h-2">
+                        <div
+                          className="h-2 rounded-full transition-all"
+                          style={{
+                            width: `${prediction.confidencePercentage}%`,
+                            backgroundColor: getConfidenceColors(prediction.confidencePercentage).bg
+                          }}
+                        />
+                      </div>
+                      <Badge type={getConfidenceBadgeType(prediction.confidencePercentage)}>
+                        {formatConfidenceText(prediction.confidencePercentage)}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Dilución */}
+                  <div>
+                    <label className="text-xs font-medium block mb-2" style={{ color: colors.text.secondary }}>
+                      Dilución de la muestra
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {DILUTION_OPTIONS.map(option => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => {
+                            const newDilutions = { ...dilutions };
+                            newDilutions[`existing-${index}`] = option.value;
+                            setDilutions(newDilutions);
+                          }}
+                          className={`px-2 py-1.5 text-xs font-medium rounded-md transition-all ${
+                            (dilutions[`existing-${index}`] || prediction.dilution) === option.value
+                              ? 'text-white shadow-md'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                          style={{
+                            backgroundColor: (dilutions[`existing-${index}`] || prediction.dilution) === option.value 
+                              ? colors.primary.red 
+                              : undefined
+                          }}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {showResults && (
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 
             className="text-xl font-semibold mb-4 text-left"
             style={{ color: colors.primary.red }}
           >
-            Resultados del análisis
+            {existingPredictions.length > 0 ? 'Nuevos Resultados del Análisis' : 'Resultados del Análisis'}
           </h2>
           
           <AnalysisResults 
