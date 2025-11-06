@@ -150,7 +150,7 @@ class ACMapping:
     MITOTIC_EXPERT = {
         'MITOTICO CENTROSOMA': {
             'ac_code': 'AC-24',
-            'name': 'Centrosoma'
+            'name': 'Mitotico Centrosoma'
         },
         'HUSO MITOTICO': {
             'ac_code': 'AC-25',
@@ -273,24 +273,27 @@ class HierarchyNavigator:
     @staticmethod
     def format_final_prediction(level: ClassificationLevel, class_name: str) -> str:
         """
-        Formatea la predicción final en el formato "AC-X Nombre Clase"
+        Formatea la predicción final sin código AC
+        
+        REGLAS DE FORMATEO:
+        - Todos los niveles (GENERAL, COMPETENTE, EXPERTO): Solo nombre, sin código AC
         
         Args:
             level: Nivel de clasificación alcanzado
             class_name: Nombre de la clase predicha
             
         Returns:
-            String formateado "AC-X Nombre Clase"
+            String formateado (solo nombre)
         """
         class_info = HierarchyNavigator.get_class_info(level, class_name)
         
         if not class_info:
             return class_name
         
-        ac_code = class_info.get('ac_code', '')
         name = class_info.get('name', class_name)
         
-        return f"{ac_code} {name}"
+        # Siempre retornar solo el nombre, sin código AC
+        return name
     
     @staticmethod
     def get_threshold(level: ClassificationLevel) -> float:
