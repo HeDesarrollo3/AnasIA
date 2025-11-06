@@ -4,8 +4,18 @@ import Button from '../ui/Button';
 /**
  * Componente reutilizable para acciones de reportes en tablas
  * Utiliza el componente Button existente para mantener consistencia
+ * 
+ * @param {Object} exam - Datos del examen
+ * @param {Function} onViewReport - Callback para ver reporte
+ * @param {Function} onDownloadReport - Callback para descargar reporte
+ * @param {boolean} showDownload - Si se debe mostrar el botón de descarga (por defecto true)
  */
-const ReportActions = ({ exam, onViewReport, onDownloadReport }) => {
+const ReportActions = ({ 
+  exam, 
+  onViewReport, 
+  onDownloadReport, 
+  showDownload = true 
+}) => {
   return (
     <div className="flex space-x-2 justify-center">
       <Button
@@ -16,13 +26,15 @@ const ReportActions = ({ exam, onViewReport, onDownloadReport }) => {
         Ver reporte
       </Button>
       
-      <Button
-        variant="secondary"
-        size="table"
-        onClick={() => onDownloadReport && onDownloadReport(exam)}
-      >
-        Descargar
-      </Button>
+      {showDownload && (
+        <Button
+          variant="secondary"
+          size="table"
+          onClick={() => onDownloadReport && onDownloadReport(exam)}
+        >
+          Descargar
+        </Button>
+      )}
     </div>
   );
 };

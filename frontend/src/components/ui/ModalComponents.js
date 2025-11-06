@@ -7,3 +7,4 @@ export { default as ModalBase } from './ModalBase';
 export { default as ModalInput } from './ModalInput';
 export { default as ModalSelect } from './ModalSelect';
 export { default as ModalPasswordField } from './ModalPasswordField';
+export { default as InteractiveImageCanvas } from './InteractiveImageCanvas';

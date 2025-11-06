@@ -13,6 +13,9 @@ import {
   getFieldLabel,
 } from './constants';
 
+import { formatearSoloFecha } from './dateUtils';
+import { getFormattedClassName } from '../../config/classMapping';
+
 export { getFieldLabel };
 
 export const formatDateTime = (isoDate) => {
@@ -34,16 +37,10 @@ export const formatDateTime = (isoDate) => {
 
 /**
  * Formatea solo la fecha sin hora
+ * Usa la función centralizada de dateUtils
  */
 export const formatDate = (isoDate) => {
-  if (!isoDate) return '-';
-  
-  const date = new Date(isoDate);
-  return date.toLocaleDateString('es-CO', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  });
+  return formatearSoloFecha(isoDate);
 };
 
 /**
@@ -113,6 +110,9 @@ export const formatFieldValue = (fieldName, value) => {
     return '(vacío)';
   }
 
+  // Obtener el nombre del campo en minúsculas al inicio
+  const lowerFieldName = fieldName ? fieldName.toLowerCase() : '';
+
   // Formatear booleanos usando constantes centralizadas
   const booleanResult = formatBoolean(strValue);
   if (booleanResult !== strValue) {
@@ -120,9 +120,12 @@ export const formatFieldValue = (fieldName, value) => {
   }
 
   // Formatear estados de resultados usando constantes centralizadas
-  const statusResult = formatResultStatus(strValue);
-  if (statusResult !== strValue) {
-    return statusResult;
+  // Soporta tanto 'status' como 'resultStatus'
+  if (lowerFieldName.includes('status') || lowerFieldName.includes('estado')) {
+    const statusResult = formatResultStatus(strValue);
+    if (statusResult !== strValue) {
+      return statusResult;
+    }
   }
 
   // Formatear roles de usuario usando constantes centralizadas
@@ -143,8 +146,35 @@ export const formatFieldValue = (fieldName, value) => {
     return genderResult;
   }
 
+  // Formatear predicciones (originalPrediction, correctedPrediction, prediction)
+  if (lowerFieldName.includes('prediction') || lowerFieldName.includes('predicción')) {
+    const formattedPrediction = getFormattedClassName(strValue);
+    if (formattedPrediction !== strValue) {
+      return formattedPrediction;
+    }
+  }
+
+  // Formatear correctionsCount y predictionsCount
+  if (lowerFieldName === 'correctionscount' || lowerFieldName === 'correcciones') {
+    const count = parseInt(strValue);
+    return `${strValue} corrección${count !== 1 ? 'es' : ''}`;
+  }
+  
+  if (lowerFieldName === 'predictionscount' || lowerFieldName.includes('cantidad')) {
+    const count = parseInt(strValue);
+    if (!isNaN(count)) {
+      return `${strValue} imagen${count !== 1 ? 'es' : ''}`;
+    }
+  }
+  
+  if (lowerFieldName === 'newpredictionsadded' || lowerFieldName.includes('nuevas')) {
+    const count = parseInt(strValue);
+    if (!isNaN(count)) {
+      return `${strValue} nueva${count !== 1 ? 's' : ''} imagen${count !== 1 ? 'es' : ''}`;
+    }
+  }
+
   // Formatear dilución (campos que contienen 'dilution' o 'dilución')
-  const lowerFieldName = fieldName ? fieldName.toLowerCase() : '';
   if (lowerFieldName.includes('dilution') || lowerFieldName.includes('dilución')) {
     const dilutionResult = formatDilution(strValue);
     if (dilutionResult !== strValue) {
@@ -166,11 +196,16 @@ export const formatFieldValue = (fieldName, value) => {
     return strValue;
   }
 
-  // Formatear fechas (si el campo contiene Date o dateTime en el nombre)
-  if (lowerFieldName.includes('date') || lowerFieldName.includes('fecha') || lowerFieldName.includes('birth')) {
+  // Formatear fechas (date, dateAndHour, resultDateAndHour, etc.)
+  if (lowerFieldName.includes('date') || lowerFieldName.includes('fecha') || lowerFieldName.includes('birth') || lowerFieldName.includes('hour')) {
     // Intentar parsear como fecha
     const dateValue = new Date(value);
     if (!isNaN(dateValue.getTime())) {
+      // Si es fecha de nacimiento, usar solo fecha (sin hora)
+      if (lowerFieldName.includes('birth') || lowerFieldName.includes('nacimiento')) {
+        return formatDate(dateValue);
+      }
+      // Para otras fechas, usar fecha y hora
       return formatDateTime(dateValue);
     }
   }
@@ -356,10 +391,15 @@ export const transformTraceabilityDetailFromBackend = (backendDetail) => {
     entityType,
     entityTypeLabel,
     
-    // Información de la entidad afectada (dinámico)
+    // Información completa del paciente afectado
     patientName: patientInfo?.fullName,
     patientDocumentType: patientInfo?.documentType,
     patientDocument: patientInfo?.documentNumber,
+    patientGender: patientInfo?.gender,
+    patientDateOfBirth: patientInfo?.birthDate,
+    patientEmail: patientInfo?.email,
+    patientPhonePrefix: patientInfo?.phonePrefix,
+    patientPhoneNumber: patientInfo?.phoneNumber,
     
     affectedUserName: affectedUserInfo?.fullName,
     affectedUserUsername: affectedUserInfo?.username,
@@ -371,6 +411,9 @@ export const transformTraceabilityDetailFromBackend = (backendDetail) => {
     resultObservations: resultInfo?.observations,
     predictionsCount: resultInfo?.predictionsCount,
     predictions: resultInfo?.predictions || [],
+    newPredictionsAdded: resultInfo?.newPredictionsAdded || 0,
+    addedPredictions: resultInfo?.addedPredictions || [],
+    originalResultDateTime: resultInfo?.originalResultDateTime,
     
     // Campos modificados (array de cambios)
     fieldChanges: fieldChanges || []

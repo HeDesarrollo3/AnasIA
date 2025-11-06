@@ -42,10 +42,11 @@ const ExamDetailModal = ({ exam, onClose, onVerify, isLoading = false }) => {
               <Button
                 variant="primary"
                 onClick={() => {
-                  // Navegar a la página de ANAs con el resultado actual
+                  // Navegar pasando solo el ID del resultado
+                  // AnalysisPage se encargará de cargar los datos completos desde la API
                   navigate('/dashboard/anas', {
                     state: {
-                      existingResult: exam
+                      continueResultId: exam.resultId
                     }
                   });
                   onClose();

@@ -4,6 +4,17 @@
  */
 
 /**
+ * Ajusta una fecha UTC a la zona horaria de Colombia (UTC-5)
+ * @param {Date} date - Objeto Date a ajustar
+ * @returns {Date} Fecha ajustada
+ */
+const ajustarZonaHoraria = (date) => {
+  // Ajustar 5 horas para Colombia (UTC-5)
+  date.setHours(date.getHours() + 5);
+  return date;
+};
+
+/**
  * Formatea una fecha del backend al formato del frontend
  * @param {string|Date} fecha - Fecha a formatear
  * @returns {string} Fecha formateada como "DD/MM/YYYY HH:mm" o "N/A"
@@ -31,6 +42,7 @@ export const formatearFecha = (fecha) => {
 
 /**
  * Formatea una fecha del backend al formato solo fecha
+ * Ajusta automáticamente la zona horaria para fechas sin hora (como birthDate)
  * @param {string|Date} fecha - Fecha a formatear
  * @returns {string} Fecha formateada como "DD/MM/YYYY" o "N/A"
  */
@@ -38,7 +50,7 @@ export const formatearSoloFecha = (fecha) => {
   if (!fecha) return 'N/A';
   
   try {
-    const date = new Date(fecha);
+    const date = ajustarZonaHoraria(new Date(fecha));
     
     // Verificar que la fecha es válida
     if (isNaN(date.getTime())) return 'N/A';

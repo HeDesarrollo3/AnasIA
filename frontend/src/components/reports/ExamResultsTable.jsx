@@ -1,136 +1,94 @@
 import React from 'react';
 import { colors } from '../../config/colors';
-import { formatDate } from '../../services/utils/examUtils';
-import ResultWithPattern from '../ui/ResultWithPattern';
+import ExamTable from '../common/ExamTable';
 import ReportActions from '../common/ReportActions';
-import EmptyState from '../ui/EmptyState';
-import Pagination from '../ui/Pagination';
 
 /**
- * Componente para mostrar la tabla de resultados de exámenes
- * Replica la tabla del template HTML original con componentes reutilizables
+ * Componente para mostrar la tabla de resultados de reportes médicos
+ * Reutiliza ExamTable con configuración específica para resultados de búsqueda de reportes
  */
 const ExamResultsTable = ({ 
   results = [], 
   isLoading = false, 
-  onViewReport, 
-  onDownloadReport,
+  onViewReport,
   currentPage = 1,
   totalPages = 1,
   onPageChange,
   totalItems = 0,
   itemsPerPage = 5
 }) => {
-
-  if (isLoading) {
-    return (
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <div className="flex items-center justify-center h-32">
-          <div className="flex items-center space-x-2">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderColor: colors.primary.red }}></div>
-            <span className="text-gray-600">Buscando resultados...</span>
-          </div>
+  // Configuración de columnas para resultados de reportes
+  const columns = [
+    {
+      label: 'Nombre del paciente',
+      field: 'patientName',
+      align: 'text-left'
+    },
+    {
+      label: 'Documento',
+      field: 'patientDocument',
+      align: 'text-center'
+    },
+    {
+      label: 'Teléfono/Correo',
+      align: 'text-center',
+      render: (report) => (
+        <div className="flex flex-col items-center gap-1">
+          {report.patientEmail && report.patientPhoneNumber ? (
+            <>
+              <div className="text-sm truncate" style={{ color: colors.text.dark }}>
+                {report.patientEmail}
+              </div>
+              <div className="text-sm truncate" style={{ color: colors.text.secondary }}>
+                {report.patientPhonePrefix} {report.patientPhoneNumber}
+              </div>
+            </>
+          ) : report.patientEmail ? (
+            <div className="text-sm truncate" style={{ color: colors.text.dark }}>
+              {report.patientEmail}
+            </div>
+          ) : report.patientPhoneNumber ? (
+            <div className="text-sm truncate" style={{ color: colors.text.dark }}>
+              {report.patientPhonePrefix} {report.patientPhoneNumber}
+            </div>
+          ) : (
+            <div className="text-sm" style={{ color: colors.text.secondary }}>
+              -
+            </div>
+          )}
         </div>
-      </div>
-    );
-  }
-
-  if (results.length === 0) {
-    return (
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 
-          className="text-lg font-semibold mb-4"
-          style={{ color: colors.primary.red }}
-        >
-          Resultados de la búsqueda
-        </h3>
-        <EmptyState 
-          description="No se encontraron resultados que coincidan con su búsqueda."
-        />
-      </div>
-    );
-  }
+      )
+    },
+    {
+      label: 'Fecha y hora',
+      field: 'dateTime',
+      align: 'text-center'
+    }
+  ];
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
-      <h3 
-        className="text-lg font-semibold mb-4"
-        style={{ color: colors.primary.red }}
-      >
-        Resultados de la búsqueda
-      </h3>
-      
-      <div className="overflow-x-auto">
-        <table className="min-w-full">
-          <thead>
-            <tr style={{ backgroundColor: 'rgba(154, 38, 43, 0.1)' }}>
-              <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">
-                Nombre del paciente
-              </th>
-              <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                Documento
-              </th>
-              <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                Fecha y hora
-              </th>
-              <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                Prueba
-              </th>
-              <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                Resultado
-              </th>
-              <th className="py-3 px-4 text-center text-sm font-semibold text-gray-700">
-                Acciones
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.map((exam, index) => (
-              <tr 
-                key={exam.id || index} 
-                className="border-b hover:bg-gray-50 transition-colors duration-150"
-              >
-                <td className="py-3 px-4 text-sm text-gray-700">
-                  {exam.patientName}
-                </td>
-                <td className="py-3 px-4 text-sm text-gray-700 text-center">
-                  {exam.patientDocument}
-                </td>
-                <td className="py-3 px-4 text-sm text-gray-700 text-center">
-                  {formatDate(exam.dateTime)}
-                </td>
-                <td className="py-3 px-4 text-sm text-gray-700 text-center">
-                  {exam.testType}
-                </td>
-                <td className="py-3 px-4 text-sm text-center">
-                  <ResultWithPattern 
-                    pattern={exam.pattern}
-                    result={exam.result}
-                    confidence={exam.confidence}
-                  />
-                </td>
-                <td className="py-3 px-4 text-sm text-center">
-                  <ReportActions 
-                    exam={exam}
-                    onViewReport={onViewReport}
-                    onDownloadReport={onDownloadReport}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Paginación */}
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={totalItems}
-        itemsPerPage={itemsPerPage}
-        onPageChange={onPageChange}
-      />
-    </div>
+    <ExamTable
+      exams={results}
+      isLoading={isLoading}
+      title="Resultados de la búsqueda"
+      showPagination={true}
+      emptyMessage="No se encontraron resultados que coincidan con su búsqueda."
+      columns={columns}
+      pagination={{
+        currentPage,
+        totalPages,
+        totalItems,
+        itemsPerPage
+      }}
+      onPageChange={onPageChange}
+      renderActions={(report) => (
+        <ReportActions 
+          exam={report}
+          onViewReport={onViewReport}
+          showDownload={false}
+        />
+      )}
+    />
   );
 };
 

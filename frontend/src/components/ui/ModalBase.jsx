@@ -32,7 +32,7 @@ const ModalBase = ({
       onClick={handleOverlayClick}
     >
       <div 
-        className={`bg-white rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[95vh] overflow-hidden`}
+        className={`bg-white rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[90vh] overflow-hidden flex flex-col`}
         style={{ 
           animation: 'fadeIn 0.2s ease-out',
         }}
@@ -40,7 +40,7 @@ const ModalBase = ({
         {/* Header */}
         {(title || Icon) && (
           <div 
-            className="relative px-8 py-6 border-b"
+            className="relative px-8 py-6 border-b flex-shrink-0"
             style={{
               background: `linear-gradient(135deg, ${colors.primary.red}08 0%, ${colors.primary.redLight}05 100%)`,
               borderColor: colors.border.light
@@ -93,14 +93,14 @@ const ModalBase = ({
         )}
 
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(95vh-180px)]">
+        <div className="overflow-y-auto flex-1 min-h-0">
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
           <div 
-            className="px-8 py-5 border-t"
+            className="px-8 py-5 border-t flex-shrink-0"
             style={{ 
               backgroundColor: colors.background.lightGray,
               borderColor: colors.border.light 

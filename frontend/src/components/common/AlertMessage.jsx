@@ -44,7 +44,13 @@ const AlertMessage = ({
   const [isExiting, setIsExiting] = useState(false);
 
   // Manejar cierre con animación
-  const manejarCierre = useCallback(() => {
+  const manejarCierre = useCallback((event) => {
+    // CRÍTICO: Prevenir cualquier comportamiento por defecto del navegador
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    
     if (!isExiting) {
       setIsExiting(true);
       // Esperar a que termine la animación antes de eliminar el componente

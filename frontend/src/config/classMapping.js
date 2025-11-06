@@ -140,7 +140,7 @@ export const ACMapping = {
   MITOTIC_EXPERT: {
     'MITOTICO CENTROSOMA': {
       acCode: 'AC-24',
-      name: 'Centrosoma'
+      name: 'Mitotico Centrosoma'
     },
     'HUSO MITOTICO': {
       acCode: 'AC-25',
@@ -196,11 +196,14 @@ export const getClassInfo = (level, className) => {
 };
 
 /**
- * Formatea la predicción final en el formato "AC-X Nombre Clase"
+ * Formatea la predicción final sin código AC
+ * 
+ * REGLAS DE FORMATEO:
+ * - Todos los niveles (GENERAL, COMPETENTE, EXPERTO): Solo nombre, sin código AC
  * 
  * @param {string} level - Nivel de clasificación alcanzado
  * @param {string} className - Nombre de la clase predicha
- * @returns {string} String formateado "AC-X Nombre Clase"
+ * @returns {string} String formateado (solo nombre)
  */
 export const formatPredictionWithAC = (level, className) => {
   if (!className) return className || 'Desconocido';
@@ -211,10 +214,10 @@ export const formatPredictionWithAC = (level, className) => {
     return className;
   }
   
-  const acCode = classInfo.acCode || '';
   const name = classInfo.name || className;
   
-  return acCode ? `${acCode} ${name}` : name;
+  // Siempre retornar solo el nombre, sin código AC
+  return name;
 };
 
 /**

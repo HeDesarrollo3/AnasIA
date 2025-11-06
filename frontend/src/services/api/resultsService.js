@@ -70,15 +70,21 @@ const resultsService = {
    * Este método maneja la subida de archivos y creación del resultado en una sola operación.
    * Usa multipart/form-data para enviar tanto los archivos como los datos.
    * 
+   * NUEVO: Soporta correcciones opcionales al crear el resultado
+   * 
    * @param {Object} resultData - Datos del resultado
    * @param {number} resultData.patientId - ID del paciente
    * @param {number} resultData.userId - ID del usuario
    * @param {Array} resultData.predictions - Array de predicciones (SIN imagePath)
-   * @param {string} resultData.predictions[].prediction - Predicción
+   * @param {string} resultData.predictions[].prediction - Predicción original del ML
    * @param {number} resultData.predictions[].confidencePercentage - Confianza
    * @param {string} resultData.predictions[].dilution - Dilución
-   * @param {string} resultData.observations - Observaciones (opcional)
-   * @param {string} resultData.status - Estado (opcional)
+   * @param {Array} resultData.corrections - Array de correcciones opcionales
+   * @param {number} resultData.corrections[].imageIndex - Índice de la imagen corregida
+   * @param {string} resultData.corrections[].correctedPrediction - Predicción corregida
+   * @param {string} resultData.corrections[].observations - Observaciones (opcional)
+   * @param {string} resultData.observations - Observaciones generales (opcional)
+   * @param {string} resultData.status - Estado (opcional, se ignora si hay correcciones)
    * @param {File[]} imageFiles - Array de archivos de imagen (File objects)
    * @returns {Promise<Object>} Resultado creado
    */
@@ -194,23 +200,64 @@ const resultsService = {
   },
 
   /**
-   * Crea una corrección para un resultado
+   * Actualiza un resultado (estado, observaciones, etc.)
    * 
-   * @param {number} resultId - ID del resultado a corregir
+   * @param {number} resultId - ID del resultado
+   * @param {Object} updateData - Datos a actualizar
+   * @param {string} updateData.status - Nuevo estado (opcional)
+   * @param {string} updateData.observations - Nuevas observaciones (opcional)
+   * @returns {Promise<Object>} Resultado actualizado
+   */
+  actualizarResultado: async (resultId, updateData) => {
+    try {
+      const { data } = await axiosClient.patch(`/results/${resultId}`, updateData);
+      return data;
+    } catch (error) {
+      console.error(`Error al actualizar resultado ${resultId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Crea una corrección para una predicción específica
+   * 
    * @param {Object} correctionData - Datos de la corrección
+   * @param {number} correctionData.predictionId - ID de la predicción a corregir
    * @param {string} correctionData.correctedPrediction - Nueva predicción corregida
    * @param {string} correctionData.observations - Observaciones de la corrección (opcional)
    * @returns {Promise<Object>} Corrección creada
    */
-  crearCorreccion: async (resultId, correctionData) => {
+  crearCorreccion: async (correctionData) => {
     try {
       const { data } = await axiosClient.post(
-        `/results/${resultId}/corrections`,
+        `/results/corrections`,
         correctionData
       );
       return data;
     } catch (error) {
-      console.error(`Error al crear corrección para resultado ${resultId}:`, error);
+      console.error(`Error al crear corrección para predicción ${correctionData.predictionId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Crea múltiples correcciones en batch con UN ÚNICO registro de trazabilidad
+   * 
+   * @param {Object[]} corrections - Array de correcciones
+   * @param {number} corrections[].predictionId - ID de la predicción a corregir
+   * @param {string} corrections[].correctedPrediction - Nueva predicción corregida
+   * @param {string} corrections[].observations - Observaciones de la corrección (opcional)
+   * @returns {Promise<Object[]>} Array de correcciones creadas
+   */
+  crearCorreccionesBatch: async (corrections) => {
+    try {
+      const { data } = await axiosClient.post(
+        `/results/corrections/batch`,
+        { corrections }
+      );
+      return data;
+    } catch (error) {
+      console.error('Error al crear correcciones en batch:', error);
       throw error;
     }
   },
@@ -233,7 +280,7 @@ const resultsService = {
 
   /**
    * Obtiene la última corrección de un resultado
-   * 
+   *
    * @param {number} resultId - ID del resultado
    * @returns {Promise<Object>} Última corrección
    */
@@ -243,6 +290,46 @@ const resultsService = {
       return data;
     } catch (error) {
       console.error(`Error al obtener última corrección del resultado ${resultId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Obtiene estadísticas de resultados para el dashboard de análisis
+   *
+   * Calcula métricas basadas en datos reales de la base de datos:
+   * - Total validados: Resultados con status VERIFIED o CORRECTED
+   * - Precisión: % de resultados VERIFIED sin correcciones
+   * - Tasa corrección: % de resultados CORRECTED (con correcciones)
+   *
+   * @param {Object} params - Parámetros opcionales
+   * @param {string} params.dateFrom - Fecha inicio en formato YYYY-MM-DD (opcional)
+   * @param {string} params.dateTo - Fecha fin en formato YYYY-MM-DD (opcional)
+   * @returns {Promise<Object>} Estadísticas calculadas
+   *
+   * Respuesta:
+   * {
+   *   totalValidated: number,
+   *   precision: number,
+   *   correctionRate: number,
+   *   totalVerifiedWithoutCorrections: number,
+   *   totalCorrected: number
+   * }
+   */
+  obtenerEstadisticas: async ({ dateFrom = null, dateTo = null } = {}) => {
+    try {
+      const params = {};
+      if (dateFrom) {
+        params.dateFrom = dateFrom;
+      }
+      if (dateTo) {
+        params.dateTo = dateTo;
+      }
+
+      const { data } = await axiosClient.get('/results/statistics', { params });
+      return data;
+    } catch (error) {
+      console.error('Error al obtener estadísticas:', error);
       throw error;
     }
   }

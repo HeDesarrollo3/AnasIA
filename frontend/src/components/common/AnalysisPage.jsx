@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { colors } from '../../config/colors';
 import Dropzone from '../ui/Dropzone';
@@ -9,13 +9,14 @@ import PatientRegistrationForm from './PatientRegistrationForm';
 import VerifyResultsModal from './VerifyResultsModal';
 import PredictionImage from '../ui/PredictionImage';
 import Badge from '../ui/Badge';
+import CompareImageModal from '../ui/CompareImageModal';
 import useNotificaciones from '../../hooks/useNotificaciones';
 import useAuth from '../../hooks/useAuth';
 import { predictImages } from '../../services/api/predictionService';
 import resultsService from '../../services/api/resultsService';
 import { normalizePredictionToEnum, getFormattedClassName } from '../../config/classMapping';
 import { getConfidenceBadgeType, formatConfidenceText, getPredictionClassBadgeType, getConfidenceColors } from '../../config/confidenceConfig';
-import { DILUTION_OPTIONS } from '../../services/utils/constants';
+import { DILUTION_OPTIONS, extractShortFilename } from '../../services/utils/constants';
 
 /**
  * Componente unificado para análisis de imágenes médicas
@@ -43,57 +44,100 @@ const AnalysisPage = ({
   const [dilutions, setDilutions] = useState({}); // Estado para diluciones por imagen
   const [existingResult, setExistingResult] = useState(null); // Resultado existente
   const [existingPredictions, setExistingPredictions] = useState([]); // Predicciones previas
+  const [showCompareModal, setShowCompareModal] = useState(false); // Estado para modal de comparación
+  const [selectedImageForCompare, setSelectedImageForCompare] = useState(null); // Imagen seleccionada para comparar
+  const [hoveredExistingIndex, setHoveredExistingIndex] = useState(null); // Índice de imagen existente con hover
   const { mostrarExito, mostrarInfo, mostrarError } = useNotificaciones();
   const { usuario } = useAuth();
+  const isLoadingResultRef = useRef(false); // Ref para evitar cargas duplicadas
 
   /**
-   * Efecto para manejar resultado existente desde navegación
+   * Efecto para manejar continuación de resultado existente
+   * Carga los datos completos desde la API usando el ID del resultado
    */
   useEffect(() => {
-    // Verificar si ya se procesó este resultado para evitar duplicados
-    const processedResultId = sessionStorage.getItem('processedResultId');
-    
-    if (location.state?.existingResult && processedResultId !== String(location.state.existingResult.resultId)) {
-      const result = location.state.existingResult;
+    const loadExistingResult = async () => {
+      // Verificar si hay un ID de resultado para continuar
+      const continueResultId = location.state?.continueResultId;
       
-      // Configurar paciente
-      if (result.patient) {
-        setCurrentPatient(result.patient);
-        setShowImageUpload(true);
+      if (!continueResultId) {
+        return; // No hay resultado para continuar
       }
       
-      // Configurar resultado existente
-      setExistingResult(result);
+      // Verificar si ya se está cargando o ya se procesó
+      if (isLoadingResultRef.current) {
+        return; // Ya se está cargando
+      }
       
-      // Guardar predicciones existentes con sus diluciones
-      if (result.predictions && result.predictions.length > 0) {
+      const processedResultId = sessionStorage.getItem('processedResultId');
+      if (processedResultId === String(continueResultId)) {
+        return; // Ya se procesó
+      }
+      
+      // Marcar como cargando
+      isLoadingResultRef.current = true;
+      
+      try {
+        // Cargar datos completos desde la API
+        const result = await resultsService.obtenerResultadoPorId(continueResultId);
+        
+        // Validar que el resultado tenga paciente
+        if (!result.patient) {
+          throw new Error('El resultado no tiene información del paciente');
+        }
+        
+        // Validar que el resultado tenga predicciones
+        if (!result.predictions || result.predictions.length === 0) {
+          throw new Error('El resultado no tiene predicciones');
+        }
+        
+        // Configurar paciente
+        setCurrentPatient(result.patient);
+        setShowImageUpload(true);
+        
+        // Configurar resultado existente
+        setExistingResult(result);
+        
+        // Guardar predicciones existentes con sus diluciones
         setExistingPredictions(result.predictions);
         
         // Inicializar diluciones de predicciones existentes
         const existingDilutions = {};
         result.predictions.forEach((pred, index) => {
-          existingDilutions[`existing-${index}`] = pred.dilution || '5';
+          existingDilutions[`existing-${index}`] = pred.dilution || '80';
         });
         setDilutions(existingDilutions);
+        
+        // Configurar observaciones si existen
+        if (result.observations) {
+          setObservations(result.observations);
+        }
+        
+        // Marcar como procesado
+        sessionStorage.setItem('processedResultId', String(result.resultId));
+        
+        // Mostrar notificación (solo una vez)
+        mostrarInfo(
+          'Puede agregar y analizar nuevas imágenes para este paciente. Las imágenes previamente analizadas se muestran en la sección de predicciones existentes.',
+          { titulo: 'Continuar con Análisis' }
+        );
+        
+      } catch (error) {
+        console.error('Error al cargar resultado existente:', error);
+        mostrarError(
+          error.response?.data?.message || 'No se pudo cargar el resultado. Por favor, intente nuevamente desde la lista de exámenes.',
+          { titulo: 'Error al cargar datos' }
+        );
+        // Limpiar y redirigir
+        sessionStorage.removeItem('processedResultId');
+        navigate('/dashboard/inicio');
+      } finally {
+        // Resetear flag de carga
+        isLoadingResultRef.current = false;
       }
-      
-      // Configurar observaciones si existen (como base)
-      if (result.observations) {
-        setObservations(result.observations);
-      }
-      
-      // Marcar como procesado
-      sessionStorage.setItem('processedResultId', String(result.resultId));
-      
-      // Mostrar notificación solo una vez
-      mostrarInfo(
-        'Puede agregar y analizar nuevas imágenes para este paciente. Las imágenes previamente analizadas se muestran en la sección de predicciones existentes.',
-        { titulo: 'Continuar con Análisis' }
-      );
-      
-      // Limpiar el state de location para evitar re-procesamiento
-      window.history.replaceState({}, document.title);
-    }
+    };
+    
+    loadExistingResult();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Solo ejecutar al montar el componente
 
@@ -112,6 +156,21 @@ const AnalysisPage = ({
     setObservations('');
     setAnalysisError(null);
     setDilutions({}); // Limpiar diluciones seleccionadas
+  };
+
+  /**
+   * Manejar comparación de imágenes de predicciones existentes
+   */
+  const handleCompareExistingImage = (prediction) => {
+    setSelectedImageForCompare({
+      imageUrl: prediction.imageUrl,
+      imagePath: prediction.imagePath,
+      fileName: prediction.imagePath ? prediction.imagePath.split(/[/\\]/).pop() : 'Imagen',
+      prediction: prediction.prediction,
+      confidence: prediction.confidencePercentage,
+      formattedPattern: getFormattedClassName(prediction.prediction)
+    });
+    setShowCompareModal(true);
   };
 
   /**
@@ -170,9 +229,21 @@ const AnalysisPage = ({
   /**
    * Abrir modal de verificación de resultados
    * AHORA solo abre el modal, NO guarda los resultados
+   * Funciona tanto con nuevos análisis como solo con predicciones existentes
    */
   const handleOpenVerifyModal = () => {
-    if (!currentPatient || analysisResults.length === 0) {
+    // Verificar si hay datos para verificar (nuevos análisis O predicciones existentes)
+    const hasNewResults = analysisResults.length > 0;
+    const hasExistingPredictions = existingPredictions.length > 0;
+
+    if (!currentPatient) {
+      mostrarError('No hay paciente seleccionado', {
+        titulo: 'Error'
+      });
+      return;
+    }
+
+    if (!hasNewResults && !hasExistingPredictions) {
       mostrarError('No hay resultados para verificar', {
         titulo: 'Error'
       });
@@ -195,9 +266,20 @@ const AnalysisPage = ({
    * Guarda los resultados con los archivos de imagen
    * Si hay un resultado existente, agrega las predicciones a ese resultado
    * Si no, crea un nuevo resultado
+   * Ahora también maneja el caso de solo actualizar predicciones existentes
    */
   const handleConfirmResults = async () => {
-    if (!currentPatient || analysisResults.length === 0) {
+    const hasNewResults = analysisResults.length > 0;
+    const hasExistingPredictions = existingPredictions.length > 0;
+
+    if (!currentPatient) {
+      mostrarError('No hay paciente seleccionado', {
+        titulo: 'Error'
+      });
+      return;
+    }
+
+    if (!hasNewResults && !hasExistingPredictions) {
       mostrarError('No hay resultados para confirmar', {
         titulo: 'Error'
       });
@@ -212,28 +294,21 @@ const AnalysisPage = ({
     }
 
     try {
-      // Preparar datos de las predicciones (SIN imagePath, los archivos van aparte)
-      const predictions = analysisResults
+      // Preparar datos de las predicciones NUEVAS (si las hay)
+      const predictions = hasNewResults ? analysisResults
         .filter(result => !result.error)
         .map((result, index) => ({
           prediction: normalizePredictionToEnum(result.classifierPrediction),
           confidencePercentage: result.confidence || 0,
-          dilution: dilutions[index] || '5',
-        }));
+          dilution: dilutions[index] || '80',
+        })) : [];
 
-      if (predictions.length === 0) {
-        mostrarError('No hay resultados válidos para guardar', {
-          titulo: 'Error'
-        });
-        return;
-      }
-
-      // Obtener los archivos originales (File objects)
-      const imageFiles = selectedFiles.filter((_, index) => 
+      // Obtener los archivos originales de nuevas predicciones (si los hay)
+      const imageFiles = hasNewResults ? selectedFiles.filter((_, index) => 
         !analysisResults[index]?.error
-      );
+      ) : [];
 
-      // Si hay un resultado existente, agregar predicciones a ese resultado
+      // Si hay un resultado existente
       if (existingResult && existingResult.resultId) {
         // Preparar diluciones actualizadas de predicciones existentes
         const updatedDilutions = [];
@@ -247,24 +322,50 @@ const AnalysisPage = ({
           }
         });
 
-        // Datos para agregar predicciones
-        const addData = {
-          newPredictions: predictions,
-          updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
-          observations: observations || undefined
-        };
+        // Si solo hay cambios en diluciones o observaciones (sin nuevas predicciones)
+        if (predictions.length === 0) {
+          // Solo actualizar el resultado existente (sin agregar predicciones)
+          await resultsService.actualizarResultado(existingResult.resultId, {
+            observations: observations || undefined,
+            status: 'VERIFIED'
+          });
+          
+          // Actualizar diluciones si hay cambios
+          // Nota: Las diluciones se actualizan a través de actualizarResultado
+          // pero el backend no tiene endpoint específico para esto.
+          // Se podría mejorar en el futuro.
+          
+          mostrarExito('Resultado confirmado exitosamente', {
+            titulo: 'Confirmación Exitosa'
+          });
+        } else {
+          // Agregar nuevas predicciones al resultado existente
+          const addData = {
+            newPredictions: predictions,
+            updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
+            observations: observations || undefined,
+            status: 'VERIFIED' // Actualizar status en la misma transacción
+          };
 
-        await resultsService.agregarPrediccionesAResultado(
-          existingResult.resultId,
-          addData,
-          imageFiles
-        );
+          await resultsService.agregarPrediccionesAResultado(
+            existingResult.resultId,
+            addData,
+            imageFiles
+          );
 
-        mostrarExito('Nuevas predicciones agregadas y resultado actualizado exitosamente', {
-          titulo: 'Actualización Exitosa'
-        });
+          mostrarExito('Nuevas predicciones agregadas y resultado confirmado exitosamente', {
+            titulo: 'Confirmación Exitosa'
+          });
+        }
       } else {
         // Crear nuevo resultado si no hay uno existente
+        if (predictions.length === 0) {
+          mostrarError('No hay nuevas predicciones para guardar', {
+            titulo: 'Error'
+          });
+          return;
+        }
+
         const resultData = {
           patientId: currentPatient.patientId,
           userId: usuario.userId,
@@ -297,12 +398,25 @@ const AnalysisPage = ({
 
   /**
    * Guardar correcciones de resultados
-   * Guarda los resultados con correcciones y archivos de imagen
+   * Guarda las predicciones originales del ML + correcciones del usuario
    * Si hay un resultado existente, agrega las predicciones a ese resultado
    * Si no, crea un nuevo resultado
+   * 
+   * NUEVO: Envía predicciones originales + array de correcciones separado
+   * Ahora también maneja correcciones de predicciones existentes
    */
   const handleCorrectResults = async (correctionData) => {
-    if (!currentPatient || analysisResults.length === 0) {
+    const hasNewResults = analysisResults.length > 0;
+    const hasExistingPredictions = existingPredictions.length > 0;
+
+    if (!currentPatient) {
+      mostrarError('No hay paciente seleccionado', {
+        titulo: 'Error'
+      });
+      return;
+    }
+
+    if (!hasNewResults && !hasExistingPredictions) {
       mostrarError('No hay resultados para corregir', {
         titulo: 'Error'
       });
@@ -319,34 +433,44 @@ const AnalysisPage = ({
     try {
       const { corrections, observations: correctionObservations } = correctionData;
       
-      // Preparar resultados: algunos tendrán correcciones, otros no
-      const predictions = analysisResults
+      // Separar correcciones de predicciones existentes vs nuevas
+      const existingCorrections = {};
+      const newCorrections = {};
+      
+      Object.entries(corrections).forEach(([key, value]) => {
+        if (key.startsWith('existing-')) {
+          existingCorrections[key] = value;
+        } else {
+          newCorrections[key] = value;
+        }
+      });
+      
+      // Preparar predicciones ORIGINALES del ML (sin modificar) - solo nuevas imágenes
+      const predictions = hasNewResults ? analysisResults
         .filter(result => !result.error)
-        .map((result, index) => {
-          const correctedValue = corrections[index];
-          
-          return {
-            prediction: normalizePredictionToEnum(correctedValue || result.classifierPrediction),
-            confidencePercentage: result.confidence || 0,
-            dilution: dilutions[index] || '5',
-          };
-        });
+        .map((result, index) => ({
+          prediction: normalizePredictionToEnum(result.classifierPrediction),
+          confidencePercentage: result.confidence || 0,
+          dilution: dilutions[index] || '80',
+        })) : [];
 
-      if (predictions.length === 0) {
-        mostrarError('No hay resultados válidos para guardar', {
-          titulo: 'Error'
-        });
-        return;
-      }
+      // Preparar correcciones de NUEVAS predicciones (solo las que el usuario modificó)
+      const newCorrectionsArray = Object.entries(newCorrections)
+        .filter(([index, value]) => value && value.trim() !== '') // Solo las que tienen valor
+        .map(([index, correctedPrediction]) => ({
+          imageIndex: parseInt(index),
+          correctedPrediction: normalizePredictionToEnum(correctedPrediction),
+          observations: correctionObservations || undefined
+        }));
 
-      // Obtener los archivos originales
-      const imageFiles = selectedFiles.filter((_, index) => 
+      // Obtener los archivos originales de nuevas predicciones
+      const imageFiles = hasNewResults ? selectedFiles.filter((_, index) => 
         !analysisResults[index]?.error
-      );
+      ) : [];
 
       const finalObservations = correctionObservations || observations || undefined;
 
-      // Si hay un resultado existente, agregar predicciones a ese resultado
+      // Si hay un resultado existente
       if (existingResult && existingResult.resultId) {
         // Preparar diluciones actualizadas de predicciones existentes
         const updatedDilutions = [];
@@ -360,30 +484,115 @@ const AnalysisPage = ({
           }
         });
 
-        // Datos para agregar predicciones
-        const addData = {
-          newPredictions: predictions,
-          updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
-          observations: finalObservations
-        };
-
-        await resultsService.agregarPrediccionesAResultado(
-          existingResult.resultId,
-          addData,
-          imageFiles
-        );
-
-        mostrarExito('Nuevas predicciones con correcciones agregadas exitosamente', {
-          titulo: 'Actualización Exitosa'
+        // Preparar correcciones de predicciones EXISTENTES
+        // Aquí necesitamos crear correcciones para predicciones ya guardadas
+        const existingPredictionCorrections = [];
+        Object.entries(existingCorrections).forEach(([key, correctedPrediction]) => {
+          if (correctedPrediction && correctedPrediction.trim() !== '') {
+            const index = parseInt(key.replace('existing-', ''));
+            const prediction = existingPredictions[index];
+            if (prediction) {
+              existingPredictionCorrections.push({
+                predictionId: prediction.predictionId,
+                correctedPrediction: normalizePredictionToEnum(correctedPrediction),
+                observations: correctionObservations || undefined
+              });
+            }
+          }
         });
+
+        // Si solo hay correcciones de predicciones existentes (sin nuevas predicciones)
+        if (predictions.length === 0 && existingPredictionCorrections.length > 0) {
+          // Crear correcciones para predicciones existentes EN BATCH
+          await resultsService.crearCorreccionesBatch(existingPredictionCorrections);
+
+          // Actualizar observaciones del resultado si cambiaron
+          if (finalObservations) {
+            await resultsService.actualizarResultado(existingResult.resultId, {
+              observations: finalObservations
+            });
+          }
+
+          mostrarExito('Correcciones guardadas exitosamente', {
+            titulo: 'Actualización Exitosa'
+          });
+        } else {
+          // Agregar nuevas predicciones al resultado existente (SIN correcciones primero)
+          const addData = {
+            newPredictions: predictions,
+            updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
+            observations: finalObservations
+            // NO enviar status aquí, se actualizará después según si hay correcciones o no
+          };
+
+          const updatedResult = await resultsService.agregarPrediccionesAResultado(
+            existingResult.resultId,
+            addData,
+            imageFiles
+          );
+
+          // Acumular todas las correcciones (existentes y nuevas) para crear en batch
+          const allCorrections = [];
+
+          // Agregar correcciones de predicciones existentes
+          if (existingPredictionCorrections.length > 0) {
+            allCorrections.push(...existingPredictionCorrections);
+          }
+
+          // Agregar correcciones para las NUEVAS predicciones si las hay
+          if (newCorrectionsArray.length > 0 && updatedResult.predictions) {
+            // Las últimas N predicciones son las que acabamos de agregar
+            const startIndex = updatedResult.predictions.length - predictions.length;
+            const newlyAddedPredictions = updatedResult.predictions.slice(startIndex);
+            
+            for (const correction of newCorrectionsArray) {
+              const newPrediction = newlyAddedPredictions[correction.imageIndex];
+              if (newPrediction) {
+                allCorrections.push({
+                  predictionId: newPrediction.predictionId,
+                  correctedPrediction: correction.correctedPrediction,
+                  observations: correction.observations
+                });
+              }
+            }
+          }
+
+          // Crear todas las correcciones en batch si hay alguna
+          if (allCorrections.length > 0) {
+            await resultsService.crearCorreccionesBatch(allCorrections);
+          }
+
+          // Si no hubo correcciones, actualizar status a VERIFIED
+          // Si hubo correcciones, el batch ya actualizó el status a CORRECTED
+          if (allCorrections.length === 0) {
+            await resultsService.actualizarResultado(existingResult.resultId, {
+              status: 'VERIFIED'
+            });
+          }
+
+          mostrarExito(
+            allCorrections.length > 0
+              ? 'Nuevas predicciones con correcciones agregadas exitosamente'
+              : 'Nuevas predicciones agregadas exitosamente',
+            { titulo: 'Actualización Exitosa' }
+          );
+        }
       } else {
-        // Crear nuevo resultado con correcciones
+        // Crear nuevo resultado con predicciones originales + correcciones
+        if (predictions.length === 0) {
+          mostrarError('No hay nuevas predicciones para guardar', {
+            titulo: 'Error'
+          });
+          return;
+        }
+
         const resultData = {
           patientId: currentPatient.patientId,
           userId: usuario.userId,
-          predictions,
+          predictions, // Predicciones originales del ML
+          corrections: newCorrectionsArray.length > 0 ? newCorrectionsArray : undefined, // Correcciones del usuario
           observations: finalObservations,
-          status: 'CORRECTED'
+          // No enviamos status, el backend lo determina según si hay correcciones
         };
 
         await resultsService.crearResultadosBatchConArchivos(resultData, imageFiles);
@@ -412,9 +621,20 @@ const AnalysisPage = ({
    * Validar después - guardar con estado PENDING
    * Si hay un resultado existente, agrega las predicciones a ese resultado
    * Si no, crea un nuevo resultado
+   * Ahora también maneja el caso de solo actualizar predicciones existentes
    */
   const handleValidateLater = async () => {
-    if (!currentPatient || analysisResults.length === 0) {
+    const hasNewResults = analysisResults.length > 0;
+    const hasExistingPredictions = existingPredictions.length > 0;
+
+    if (!currentPatient) {
+      mostrarError('No hay paciente seleccionado', {
+        titulo: 'Error'
+      });
+      return;
+    }
+
+    if (!hasNewResults && !hasExistingPredictions) {
       mostrarError('No hay resultados para guardar', {
         titulo: 'Error'
       });
@@ -429,28 +649,21 @@ const AnalysisPage = ({
     }
 
     try {
-      // Preparar datos de predicciones
-      const predictions = analysisResults
+      // Preparar datos de predicciones NUEVAS (si las hay)
+      const predictions = hasNewResults ? analysisResults
         .filter(result => !result.error)
         .map((result, index) => ({
           prediction: normalizePredictionToEnum(result.classifierPrediction),
           confidencePercentage: result.confidence || 0,
-          dilution: dilutions[index] || '5',
-        }));
+          dilution: dilutions[index] || '80',
+        })) : [];
 
-      if (predictions.length === 0) {
-        mostrarError('No hay resultados válidos para guardar', {
-          titulo: 'Error'
-        });
-        return;
-      }
-
-      // Obtener los archivos originales
-      const imageFiles = selectedFiles.filter((_, index) => 
+      // Obtener los archivos originales de nuevas predicciones (si los hay)
+      const imageFiles = hasNewResults ? selectedFiles.filter((_, index) => 
         !analysisResults[index]?.error
-      );
+      ) : [];
 
-      // Si hay un resultado existente, agregar predicciones a ese resultado
+      // Si hay un resultado existente
       if (existingResult && existingResult.resultId) {
         // Preparar diluciones actualizadas de predicciones existentes
         const updatedDilutions = [];
@@ -464,24 +677,43 @@ const AnalysisPage = ({
           }
         });
 
-        // Datos para agregar predicciones
-        const addData = {
-          newPredictions: predictions,
-          updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
-          observations: observations || undefined
-        };
+        // Si solo hay cambios en diluciones o observaciones (sin nuevas predicciones)
+        if (predictions.length === 0 && (updatedDilutions.length > 0 || observations)) {
+          // Actualizar solo el resultado existente (mantener estado actual o PENDING)
+          await resultsService.actualizarResultado(existingResult.resultId, {
+            observations: observations || undefined
+          });
 
-        await resultsService.agregarPrediccionesAResultado(
-          existingResult.resultId,
-          addData,
-          imageFiles
-        );
+          mostrarExito('Cambios guardados exitosamente', {
+            titulo: 'Guardado Exitoso'
+          });
+        } else {
+          // Agregar nuevas predicciones al resultado existente
+          const addData = {
+            newPredictions: predictions,
+            updatedDilutions: updatedDilutions.length > 0 ? updatedDilutions : undefined,
+            observations: observations || undefined
+          };
 
-        mostrarExito('Nuevas predicciones agregadas para validación posterior', {
-          titulo: 'Actualización Exitosa'
-        });
+          await resultsService.agregarPrediccionesAResultado(
+            existingResult.resultId,
+            addData,
+            imageFiles
+          );
+
+          mostrarExito('Nuevas predicciones agregadas para validación posterior', {
+            titulo: 'Actualización Exitosa'
+          });
+        }
       } else {
         // Crear nuevo resultado con estado PENDING
+        if (predictions.length === 0) {
+          mostrarError('No hay nuevas predicciones para guardar', {
+            titulo: 'Error'
+          });
+          return;
+        }
+
         const resultData = {
           patientId: currentPatient.patientId,
           userId: usuario.userId,
@@ -648,7 +880,11 @@ const AnalysisPage = ({
                 className="border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow"
               >
                 {/* Imagen de Predicción */}
-                <div className="aspect-square bg-gray-100 rounded-md mb-3 overflow-hidden">
+                <div 
+                  className="aspect-square bg-gray-100 rounded-md mb-3 overflow-hidden relative"
+                  onMouseEnter={() => setHoveredExistingIndex(index)}
+                  onMouseLeave={() => setHoveredExistingIndex(null)}
+                >
                   <PredictionImage
                     imageUrl={prediction.imageUrl}
                     imagePath={prediction.imagePath}
@@ -656,6 +892,18 @@ const AnalysisPage = ({
                     className="w-full h-full object-cover"
                     showFilename={false}
                   />
+                  {/* Botón Comparar al pasar el cursor */}
+                  {hoveredExistingIndex === index && (
+                    <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center transition-opacity">
+                      <Button
+                        variant="primary"
+                        onClick={() => handleCompareExistingImage(prediction)}
+                        className="shadow-lg"
+                      >
+                        Comparar
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Información de la Predicción */}
@@ -670,7 +918,7 @@ const AnalysisPage = ({
                       style={{ color: colors.text.primary }}
                       title={prediction.imagePath}
                     >
-                      {prediction.imagePath ? prediction.imagePath.split(/[/\\]/).pop() : `Imagen ${index + 1}`}
+                      {prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Imagen ${index + 1}`}
                     </p>
                   </div>
 
@@ -740,6 +988,43 @@ const AnalysisPage = ({
               </div>
             ))}
           </div>
+
+          {/* Sección de Observaciones y Acciones para predicciones existentes */}
+          {!showResults && (
+            <div className="mt-6">
+              <label 
+                className="block text-sm font-medium text-gray-700 mb-2"
+              >
+                Observaciones
+              </label>
+              <textarea
+                value={observations}
+                onChange={(e) => setObservations(e.target.value)}
+                className="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:border-transparent"
+                style={{ 
+                  focusRingColor: colors.primary.red,
+                  '--tw-ring-color': colors.primary.red
+                }}
+                rows="4"
+                placeholder="Ingrese sus observaciones sobre los resultados..."
+              />
+              
+              <div className="mt-6 flex justify-end space-x-3">
+                <Button
+                  variant="secondary"
+                  onClick={handleValidateLater}
+                >
+                  Guardar cambios
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleOpenVerifyModal}
+                >
+                  Verificar resultados
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -800,8 +1085,17 @@ const AnalysisPage = ({
         onConfirm={handleConfirmResults}
         onCorrect={handleCorrectResults}
         results={analysisResults}
+        existingPredictions={existingPredictions}
         patterns={patterns}
         analysisType={analysisType}
+        patient={currentPatient}
+      />
+
+      {/* Modal de Comparación de Imágenes */}
+      <CompareImageModal
+        isOpen={showCompareModal}
+        onClose={() => setShowCompareModal(false)}
+        selectedImage={selectedImageForCompare}
       />
     </div>
   );

@@ -38,6 +38,12 @@ export const NotificationProvider = ({ children }) => {
   const [notificaciones, setNotificaciones] = useState([]);
   const contadorId = useRef(0);
   const timersRef = useRef(new Map());
+  const notificacionesRef = useRef(notificaciones);
+  
+  // Mantener ref actualizada sin causar re-renders
+  React.useEffect(() => {
+    notificacionesRef.current = notificaciones;
+  }, [notificaciones]);
 
   /**
    * Genera un ID único para cada notificación
@@ -77,8 +83,8 @@ export const NotificationProvider = ({ children }) => {
   const agregarNotificacion = useCallback((notificacion) => {
     const ahora = Date.now();
     
-    // Verificar si ya existe una notificación idéntica reciente (ventana de 1 segundo)
-    const existeDuplicado = notificaciones.some(notif => {
+    // Usar ref para evitar re-renders
+    const existeDuplicado = notificacionesRef.current.some(notif => {
       const tiempoTranscurrido = ahora - notif.timestamp;
       return notif.type === notificacion.type &&
              notif.mensaje === notificacion.mensaje &&
@@ -128,7 +134,7 @@ export const NotificationProvider = ({ children }) => {
     // El componente AlertMessage maneja su propio auto-cierre con animación
 
     return id;
-  }, [generarId, notificaciones]);
+  }, [generarId]);
 
   /**
    * Helper para obtener título por defecto
@@ -197,25 +203,24 @@ export const NotificationProvider = ({ children }) => {
     });
   }, [agregarNotificacion]);
 
+  // Valor del contexto - OPTIMIZADO para evitar re-renders innecesarios
+  // Las funciones son estables (useCallback), NO incluimos 'notificaciones' aquí
+  // Solo el NotificationContainer necesita acceso al array de notificaciones
   const valor = useMemo(() => ({
-    // Estado
-    notificaciones,
-    
     // Configuración (por si se necesita acceso externo)
     duraciones: DURACIONES_NOTIFICACION,
     
-    // Operaciones principales
+    // Operaciones principales - TODAS ESTABLES
     agregarNotificacion,
     eliminarNotificacion,
     limpiarNotificaciones,
     
-    // Funciones utilitarias
+    // Funciones utilitarias - TODAS ESTABLES
     mostrarExito,
     mostrarError,
     mostrarAdvertencia,
     mostrarInfo,
   }), [
-    notificaciones,
     agregarNotificacion,
     eliminarNotificacion,
     limpiarNotificaciones,

@@ -16,7 +16,7 @@ const ImagePreview = ({ files, onRemove, onDilutionChange, className = "" }) => 
       const initialDilutions = {};
       files.forEach((file, index) => {
         // Mantener diluciones existentes o usar valor por defecto
-        initialDilutions[index] = dilutions[index] || '5';
+        initialDilutions[index] = dilutions[index] || '80';
       });
       setDilutions(initialDilutions);
       

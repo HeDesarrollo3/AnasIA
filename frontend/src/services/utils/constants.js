@@ -22,20 +22,24 @@
  * Opciones de dilución disponibles para las muestras
  */
 export const DILUTION_OPTIONS = [
-  { value: '5', label: '1:5' },
-  { value: '10', label: '1:10' },
-  { value: '15', label: '1:15' },
-  { value: '20', label: '1:20' },
+  { value: '80', label: '1:80' },
+  { value: '160', label: '1:160' },
+  { value: '320', label: '1:320' },
+  { value: '640', label: '1:640' },
+  { value: '1280', label: '1:1280' },
+  { value: '2560', label: '1:2560' },
 ];
 
 /**
  * Mapeo de diluciones (valor → etiqueta)
  */
 export const DILUTION_MAP = {
-  '5': '1:5',
-  '10': '1:10',
-  '15': '1:15',
-  '20': '1:20',
+  '80': '1:80',
+  '160': '1:160',
+  '320': '1:320',
+  '640': '1:640',
+  '1280': '1:1280',
+  '2560': '1:2560',
 };
 
 /**

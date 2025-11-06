@@ -1,19 +1,13 @@
-import React from 'react';
 import { colors } from '../../config/colors';
-import useTraceability from '../../hooks/useTraceability';
 import AnalyticsDashboard from '../../components/traceability/AnalyticsDashboard';
-import LoadingSpinner from '../../components/ui/LoadingSpinner';
 
 /**
  * Página de Dashboard de Análisis
  * Muestra estadísticas y análisis del sistema (solo para administradores)
+ *
+ * El componente AnalyticsDashboard maneja su propia carga de datos desde la API
  */
 const DashboardAnalytics = () => {
-  const {
-    allData,
-    isLoading
-  } = useTraceability();
-
   return (
     <div>
       {/* Header */}
@@ -25,18 +19,12 @@ const DashboardAnalytics = () => {
           Dashboard de Análisis
         </h1>
         <p className="text-gray-600 mt-2">
-          Estadísticas y análisis de las actividades del sistema
+          Estadísticas y análisis de resultados médicos
         </p>
       </div>
 
-      {/* Contenido */}
-      {isLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <LoadingSpinner size="lg" type="circle" color="red" />
-        </div>
-      ) : (
-        <AnalyticsDashboard data={allData} />
-      )}
+      {/* Dashboard de análisis */}
+      <AnalyticsDashboard />
     </div>
   );
 };

@@ -54,6 +54,17 @@ const configurarInterceptores = (cliente) => {
 
       // Si 401 y no hemos intentado refrescar aún
       if (error.response && error.response.status === 401 && !original._retry) {
+        // CRÍTICO: No manejar 401 en rutas de autenticación (login, registro)
+        // Estas rutas tienen 401 esperados por credenciales incorrectas
+        const esRutaAuth = original.url?.includes('/auth/login') || 
+                          original.url?.includes('/auth/registro') ||
+                          original.url?.includes('/auth/usuarios');
+        
+        if (esRutaAuth) {
+          // Dejar que el error se propague normalmente sin procesar
+          return Promise.reject(error);
+        }
+        
         original._retry = true;
         const refresh = obtenerRefreshToken();
         

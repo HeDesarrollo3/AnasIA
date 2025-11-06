@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { colors } from '../../config/colors';
 import ModalBase from '../ui/ModalBase';
-import ModalSelect from '../ui/ModalSelect';
+import SimpleClassSelector from '../ui/SimpleClassSelector';
 import Button from '../ui/Button';
+import PredictionImage from '../ui/PredictionImage';
+import CompareImageModal from '../ui/CompareImageModal';
+import Badge from '../ui/Badge';
 import { CheckCircle, AlertCircle, FileEdit } from 'lucide-react';
+import { getFormattedClassName } from '../../config/classMapping';
+import { extractShortFilename } from '../../services/utils/constants';
 
 /**
  * Modal para verificar resultados de clasificación
@@ -14,11 +19,11 @@ import { CheckCircle, AlertCircle, FileEdit } from 'lucide-react';
  * 2. Si "Confirmar": Cierra y ejecuta onConfirm
  * 3. Si "Corregir": Expande formulario para correcciones
  * 
- * Opciones de corrección:
- * - Nuclear
- * - Mitótico
- * - Negativo
- * - Citoplasmático
+ * Usa HierarchicalClassSelector para seleccionar clases de corrección
+ * 
+ * Ahora soporta:
+ * - Predicciones existentes (de resultados continuados)
+ * - Nuevos resultados (recién analizados)
  */
 const VerifyResultsModal = ({ 
   isOpen, 
@@ -26,21 +31,20 @@ const VerifyResultsModal = ({
   onConfirm, 
   onCorrect,
   results = [],
-  patterns = [], // No usado, usamos las clases predefinidas
-  analysisType = 'anas'
+  existingPredictions = [], // Predicciones existentes al continuar examen
+  patterns = [], // No usado
+  analysisType = 'anas',
+  patient = null // Información del paciente
 }) => {
   const [showCorrectionForm, setShowCorrectionForm] = useState(false);
   const [corrections, setCorrections] = useState({});
   const [observations, setObservations] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showCompareModal, setShowCompareModal] = useState(false);
+  const [selectedImageForCompare, setSelectedImageForCompare] = useState(null);
 
-  // Clases de predicción disponibles (deben coincidir con el enum del backend)
-  const predictionClasses = [
-    { value: 'NUCLEAR', label: 'Nuclear' },
-    { value: 'MITOTICO', label: 'Mitótico' },
-    { value: 'NEGATIVO', label: 'Negativo' },
-    { value: 'CITOPLASMATICO', label: 'Citoplasmático' }
-  ];
+  // Calcular totales
+  const totalImages = existingPredictions.length + results.length;
 
   /**
    * Resetear el modal al estado inicial
@@ -119,14 +123,42 @@ const VerifyResultsModal = ({
     return Object.keys(corrections).length > 0 || observations.trim() !== '';
   };
 
+  /**
+   * Manejar comparación de imágenes
+   */
+  const handleCompareImage = (imageData) => {
+    setSelectedImageForCompare(imageData);
+    setShowCompareModal(true);
+  };
+
   return (
+    <>
     <ModalBase
       isOpen={isOpen}
       onClose={handleClose}
       title={showCorrectionForm ? 'Corregir Clasificación' : '¿Desea confirmar la clasificación?'}
       icon={showCorrectionForm ? FileEdit : CheckCircle}
-      maxWidth={showCorrectionForm ? "max-w-4xl" : "max-w-md"}
+      maxWidth={showCorrectionForm ? "max-w-7xl" : "max-w-md"}
       closeOnOverlayClick={!showCorrectionForm}
+      footer={showCorrectionForm && (
+        <div className="flex justify-end gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isSubmitting}
+          >
+            Cancelar
+          </Button>
+          
+          <Button
+            variant="primary"
+            onClick={handleSubmitCorrections}
+            disabled={isSubmitting || !hasPendingCorrections()}
+          >
+            {isSubmitting ? 'Guardando...' : 'Guardar Correcciones'}
+          </Button>
+        </div>
+      )}
     >
       <div className={showCorrectionForm ? "px-8 py-6" : "px-6 py-4"}>
         {!showCorrectionForm ? (
@@ -140,7 +172,13 @@ const VerifyResultsModal = ({
             </div>
             
             <p className="text-gray-700 text-base mb-2">
-              Se han analizado {results.length} imagen{results.length !== 1 ? 'es' : ''}
+              {existingPredictions.length > 0 && results.length > 0 ? (
+                <>Se encontraron {existingPredictions.length} predicción{existingPredictions.length !== 1 ? 'es' : ''} existente{existingPredictions.length !== 1 ? 's' : ''} y se han analizado {results.length} imagen{results.length !== 1 ? 'es' : ''} nueva{results.length !== 1 ? 's' : ''}</>
+              ) : existingPredictions.length > 0 ? (
+                <>Se encontraron {existingPredictions.length} predicción{existingPredictions.length !== 1 ? 'es' : ''} existente{existingPredictions.length !== 1 ? 's' : ''}</>
+              ) : (
+                <>Se han analizado {results.length} imagen{results.length !== 1 ? 'es' : ''}</>
+              )}
             </p>
             <p className="text-gray-600 text-sm mb-6">
               ¿Los resultados de la clasificación son correctos?
@@ -178,74 +216,237 @@ const VerifyResultsModal = ({
               </p>
             </div>
 
-            {/* Lista de resultados para corregir */}
-            <div className="space-y-4 max-h-96 overflow-y-auto pr-2">
-              {results.map((result, index) => (
-                <div 
-                  key={index}
-                  className="border rounded-lg p-4 hover:shadow-md transition-shadow"
-                  style={{ borderColor: colors.border.light }}
-                >
-                  <div className="flex items-start gap-4">
-                    {/* Thumbnail de la imagen */}
-                    <div className="flex-shrink-0">
-                      {result.imageUrl ? (
-                        <img 
-                          src={result.imageUrl} 
-                          alt={result.fileName || `Imagen ${index + 1}`}
-                          className="w-24 h-24 object-cover rounded-lg border"
-                          style={{ borderColor: colors.border.light }}
-                        />
-                      ) : (
-                        <div 
-                          className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center"
-                        >
-                          <span className="text-gray-400 text-xs">Sin imagen</span>
-                        </div>
-                      )}
+            {/* Información del Paciente */}
+            {patient && (
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <div 
+                    className="w-1 h-5 rounded-full"
+                    style={{ backgroundColor: colors.primary.red }}
+                  />
+                  <h3 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                    Información del Paciente
+                  </h3>
+                </div>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs font-medium" style={{ color: colors.text.secondary }}>
+                        Nombre Completo
+                      </label>
+                      <p className="text-sm mt-1 font-medium" style={{ color: colors.text.primary }}>
+                        {patient.fullName || '-'}
+                      </p>
                     </div>
-                    
-                    <div className="flex-1 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="font-medium text-gray-700 block">
-                            {result.fileName || `Imagen ${index + 1}`}
-                          </span>
-                          {result.confidence && (
-                            <span className="text-xs text-gray-500">
-                              Confianza: {result.confidence}%
-                            </span>
-                          )}
-                        </div>
-                        <span 
-                          className="text-sm px-3 py-1 rounded-full whitespace-nowrap"
-                          style={{ 
-                            backgroundColor: `${colors.primary.red}15`,
-                            color: colors.primary.red
-                          }}
-                        >
-                          {result.prediction || result.class || 'N/A'}
-                        </span>
+                    <div>
+                      <label className="text-xs font-medium" style={{ color: colors.text.secondary }}>
+                        Tipo de Documento
+                      </label>
+                      <div className="mt-1">
+                        <Badge type="neutral" size="sm">
+                          {patient.documentType || '-'}
+                        </Badge>
                       </div>
-
-                      <ModalSelect
-                        label="Clasificación Corregida"
-                        name={`correction-${index}`}
-                        options={[
-                          { value: '', label: 'Sin corrección (mantener original)' },
-                          ...predictionClasses.map(cls => ({
-                            value: cls.value,
-                            label: cls.label
-                          }))
-                        ]}
-                        value={corrections[index] || ''}
-                        onChange={(e) => handleCorrectionChange(index, e.target.value)}
-                        placeholder="Seleccione clasificación correcta"
-                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium" style={{ color: colors.text.secondary }}>
+                        Número de Documento
+                      </label>
+                      <p className="text-sm mt-1 font-medium" style={{ color: colors.text.primary }}>
+                        {patient.documentNumber || '-'}
+                      </p>
                     </div>
                   </div>
                 </div>
-              ))}
+              </div>
+            )}
+
+            {/* Lista de resultados para corregir */}
+            <div className="space-y-6">
+              {/* Sección de Predicciones Existentes */}
+              {existingPredictions.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-4">
+                    <div 
+                      className="w-1 h-5 rounded-full"
+                      style={{ backgroundColor: colors.primary.red }}
+                    />
+                    <h3 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                      Predicciones Existentes ({existingPredictions.length})
+                    </h3>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {existingPredictions.map((prediction, index) => (
+                      <div 
+                        key={`existing-${prediction.predictionId || index}`}
+                        className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                        style={{ borderColor: colors.border.light }}
+                      >
+                        {/* Imagen - Tamaño más grande */}
+                        <div className="aspect-square bg-gray-100 rounded-lg mb-3 overflow-hidden relative group">
+                          <PredictionImage
+                            imageUrl={prediction.imageUrl}
+                            imagePath={prediction.imagePath}
+                            alt={prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Predicción ${index + 1}`}
+                            className="w-full h-full object-cover"
+                            showFilename={false}
+                          />
+                          {/* Botón Comparar al pasar el cursor */}
+                          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-opacity rounded-lg opacity-0 group-hover:opacity-100">
+                            <Button
+                              variant="primary"
+                              onClick={() => handleCompareImage({
+                                imageUrl: prediction.imageUrl,
+                                imagePath: prediction.imagePath,
+                                fileName: prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Predicción ${index + 1}`,
+                                prediction: prediction.prediction,
+                                confidence: prediction.confidencePercentage,
+                                formattedPattern: getFormattedClassName(prediction.prediction)
+                              })}
+                              className="shadow-lg"
+                            >
+                              Comparar
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Información de la Predicción */}
+                        <div className="space-y-3">
+                          <div>
+                            <span className="text-sm font-medium text-gray-700 block mb-1 truncate" title={prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Predicción ${index + 1}`}>
+                              {prediction.imagePath ? extractShortFilename(prediction.imagePath) : `Predicción ${index + 1}`}
+                            </span>
+                            {prediction.confidencePercentage !== undefined && (
+                              <span className="text-xs text-gray-500 block mb-2">
+                                Confianza: {prediction.confidencePercentage}%
+                              </span>
+                            )}
+                            {/* Mostrar predicción actual de forma destacada */}
+                            <div className="mt-2">
+                              <span className="text-xs font-medium text-gray-600 block mb-1">
+                                Patrón:
+                              </span>
+                              <span 
+                                className="inline-block text-xs font-medium px-2.5 py-1.5 rounded-lg"
+                                style={{ 
+                                  backgroundColor: `${colors.primary.red}10`,
+                                  color: colors.primary.red,
+                                  border: `1px solid ${colors.primary.red}30`
+                                }}
+                              >
+                                {getFormattedClassName(prediction.prediction)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <SimpleClassSelector
+                            label="Clasificación Corregida"
+                            value={corrections[`existing-${index}`] || ''}
+                            onChange={(e) => handleCorrectionChange(`existing-${index}`, e.target.value)}
+                            placeholder="Mantener predicción original"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sección de Nuevos Resultados */}
+              {results.length > 0 && (
+                <div>
+                  {existingPredictions.length > 0 && (
+                    <div className="flex items-center gap-2 mb-4">
+                      <div 
+                        className="w-1 h-5 rounded-full"
+                        style={{ backgroundColor: colors.primary.red }}
+                      />
+                      <h3 className="text-lg font-semibold" style={{ color: colors.text.dark }}>
+                        Nuevos Resultados ({results.length})
+                      </h3>
+                    </div>
+                  )}
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {results.map((result, index) => (
+                      <div 
+                        key={index}
+                        className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                        style={{ borderColor: colors.border.light }}
+                      >
+                        {/* Imagen Grande */}
+                        {result.imageUrl ? (
+                          <div className="aspect-square bg-gray-100 rounded-lg mb-3 overflow-hidden relative group">
+                            <img 
+                              src={result.imageUrl} 
+                              alt={result.fileName || `Imagen ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            {/* Botón Comparar al pasar el cursor */}
+                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-opacity rounded-lg opacity-0 group-hover:opacity-100">
+                              <Button
+                                variant="primary"
+                                onClick={() => handleCompareImage({
+                                  imageUrl: result.imageUrl,
+                                  fileName: result.fileName || `Imagen ${index + 1}`,
+                                  prediction: result.classifierPrediction || result.prediction || result.class,
+                                  confidence: result.confidence,
+                                  formattedPattern: result.formattedPattern || getFormattedClassName(result.classifierPrediction || result.prediction || result.class)
+                                })}
+                                className="shadow-lg"
+                              >
+                                Comparar
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="aspect-square bg-gray-100 rounded-lg mb-3 flex items-center justify-center">
+                            <span className="text-gray-400 text-xs">Sin imagen</span>
+                          </div>
+                        )}
+
+                        {/* Información de la Predicción */}
+                        <div className="space-y-3">
+                          <div>
+                            <span className="text-sm font-medium text-gray-700 block mb-1 truncate" title={result.fileName || `Imagen ${index + 1}`}>
+                              {result.fileName || `Imagen ${index + 1}`}
+                            </span>
+                            {result.confidence !== undefined && (
+                              <span className="text-xs text-gray-500 block mb-2">
+                                Confianza: {result.confidence}%
+                              </span>
+                            )}
+                            {/* Mostrar predicción actual de forma destacada */}
+                            <div className="mt-2">
+                              <span className="text-xs font-medium text-gray-600 block mb-1">
+                                Patrón:
+                              </span>
+                              <span 
+                                className="inline-block text-xs font-medium px-2.5 py-1.5 rounded-lg"
+                                style={{ 
+                                  backgroundColor: `${colors.primary.red}10`,
+                                  color: colors.primary.red,
+                                  border: `1px solid ${colors.primary.red}30`
+                                }}
+                              >
+                                {result.formattedPattern || getFormattedClassName(result.classifierPrediction || result.prediction || result.class)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <SimpleClassSelector
+                            label="Clasificación Corregida"
+                            value={corrections[index] || ''}
+                            onChange={(e) => handleCorrectionChange(index, e.target.value)}
+                            placeholder="Mantener predicción original"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Campo de observaciones */}
@@ -267,34 +468,15 @@ const VerifyResultsModal = ({
           </div>
         )}
       </div>
-
-      {/* Footer con botones */}
-      {showCorrectionForm && (
-        <div 
-          className="px-6 py-3 border-t flex justify-end gap-3"
-          style={{ 
-            backgroundColor: colors.background.light,
-            borderColor: colors.border.light
-          }}
-        >
-          <Button
-            variant="secondary"
-            onClick={handleClose}
-            disabled={isSubmitting}
-          >
-            Cancelar
-          </Button>
-          
-          <Button
-            variant="primary"
-            onClick={handleSubmitCorrections}
-            disabled={isSubmitting || !hasPendingCorrections()}
-          >
-            {isSubmitting ? 'Guardando...' : 'Guardar Correcciones'}
-          </Button>
-        </div>
-      )}
     </ModalBase>
+
+    {/* Modal de Comparación de Imágenes */}
+    <CompareImageModal
+      isOpen={showCompareModal}
+      onClose={() => setShowCompareModal(false)}
+      selectedImage={selectedImageForCompare}
+    />
+    </>
   );
 };
 

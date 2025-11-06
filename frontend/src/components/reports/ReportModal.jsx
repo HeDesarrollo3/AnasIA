@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { colors } from '../../config/colors';
-import { formatDateTime } from '../../services/utils/examUtils';
 import Button from '../ui/Button';
+import LoadingSpinner from '../ui/LoadingSpinner';
+import PredictionImage from '../ui/PredictionImage';
+import reportsService from '../../services/api/reportsService';
+import { formatGender, formatDocumentWithNumber, formatDilution, extractShortFilename } from '../../services/utils/constants';
+import { formatearSoloFecha } from '../../services/utils/dateUtils';
+import { getFormattedClassName } from '../../config/classMapping';
 
 // Import ISO certification images
 import icontecLogo from '../../assets/ICONTEC.png';
@@ -11,11 +16,44 @@ import iso14001Logo from '../../assets/ISO 14001.png';
 import iso45001Logo from '../../assets/ISO 45001.png';
 
 /**
- * Componente Modal para mostrar el reporte completo de un examen
- * Replica EXACTAMENTE el formato "ORDEN DE SERVICIO" del template HTML original
+ * Componente Modal para mostrar el reporte completo de un examen médico finalizado
+ * Carga los datos desde el backend y muestra:
+ * - Información completa del paciente
+ * - Médico responsable que verificó/corrigió
+ * - Todas las predicciones finales con imágenes
+ * - Observaciones del análisis
  */
-const ReportModal = ({ isOpen, onClose, examData }) => {
-  if (!isOpen || !examData) return null;
+const ReportModal = ({ isOpen, onClose, reportId }) => {
+  const [reportData, setReportData] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+
+  // Cargar datos del reporte cuando se abre el modal
+  useEffect(() => {
+    if (isOpen && reportId) {
+      loadReportData();
+    } else if (!isOpen) {
+      // Limpiar datos cuando se cierra
+      setReportData(null);
+      setLoadError(false);
+    }
+  }, [isOpen, reportId]);
+
+  const loadReportData = async () => {
+    setIsLoading(true);
+    setLoadError(false);
+    try {
+      const data = await reportsService.obtenerReportePorId(reportId);
+      setReportData(data);
+    } catch (error) {
+      console.error('Error al cargar reporte:', error);
+      setLoadError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
 
   const getCurrentDate = () => {
     return new Date().toLocaleDateString('es-ES');
@@ -28,8 +66,27 @@ const ReportModal = ({ isOpen, onClose, examData }) => {
     });
   };
 
-  const handlePrint = () => {
-    window.print();
+  const formatBirthDate = (dateString) => {
+    return formatearSoloFecha(dateString) || '___/___/_____';
+  };
+
+  const formatFullDateTime = (dateString) => {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleString('es-ES', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  };
+
+  const formatPhoneNumber = (prefix, number) => {
+    if (!number) return '';
+    return `${prefix || ''} ${number}`.trim();
   };
 
   return (
@@ -49,175 +106,233 @@ const ReportModal = ({ isOpen, onClose, examData }) => {
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Contenido del reporte idéntico al template */}
-          <div style={reportStyles.content}>
-            {/* Header Section */}
-            <div style={reportStyles.header}>
-              <div style={reportStyles.logoSection}>
-                <div style={reportStyles.logoWithNit}>
-                  <img 
-                    src="/Higuera Logo Reporte.png" 
-                    style={reportStyles.logo}
-                    alt="Logo Higuera Escalante"
-                    onError={(e) => {
-                      // Si no encuentra la imagen, mostrar texto
-                      e.target.style.display = 'none';
-                      e.target.nextSibling.style.display = 'block';
-                    }}
-                  />
-                  <div style={reportStyles.nit}>NIT. 800.039.986-8</div>
-                </div>
-              </div>
-              
-              <div style={reportStyles.headerCenterSection}>
-                {/* Service Order Title */}
-                <div style={reportStyles.serviceOrderTitle}>ORDEN DE SERVICIO</div>
-                
-                {/* Patient and Service Info */}
-                <div style={reportStyles.patientServiceInfo}>
-                  <div style={reportStyles.infoRow}>
-                    <div style={reportStyles.infoField}>
-                      <label style={reportStyles.label}>PACIENTE:</label>
-                      <div style={reportStyles.fieldValue}>{examData.patientName.toUpperCase()}</div>
-                    </div>
-                  </div>
-                  
-                  <div style={reportStyles.infoRow}>
-                    <div style={reportStyles.infoField}>
-                      <label style={reportStyles.label}>SEXO:</label>
-                      <div style={reportStyles.fieldValue}>_________</div>
-                    </div>
-                    <div style={reportStyles.infoField}>
-                      <label style={reportStyles.label}>FECHA DE NACIMIENTO:</label>
-                      <div style={reportStyles.fieldValue}>___/___/_____</div>
-                    </div>
-                  </div>
-                  
-                  <div style={reportStyles.infoRow}>
-                    <div style={reportStyles.infoField}>
-                      <label style={reportStyles.label}>IDENTIFICACIÓN:</label>
-                      <div style={reportStyles.fieldValue}>{examData.patientDocument}</div>
-                    </div>
-                    <div style={reportStyles.infoField}>
-                      <label style={reportStyles.label}>TELÉFONO:</label>
-                      <div style={reportStyles.fieldValue}>______________</div>
-                    </div>
-                  </div>
-                  
-                  <div style={reportStyles.infoRow}>
-                    <div style={reportStyles.infoField}>
-                      <label style={reportStyles.label}>MÉDICO:</label>
-                      <div style={reportStyles.fieldValue}>__________________________</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div style={reportStyles.certifications}>
-                <img src={icontecLogo} alt="ICONTEC" style={reportStyles.certificationImage} />
-                <img src={iqnetLogo} alt="IQNet" style={reportStyles.certificationImage} />
-                <img src={iso9001Logo} alt="ISO 9001" style={reportStyles.certificationImage} />
-                <img src={iso14001Logo} alt="ISO 14001" style={reportStyles.certificationImage} />
-                <img src={iso45001Logo} alt="ISO 45001" style={reportStyles.certificationImage} />
-              </div>
+          {/* Contenido del reporte */}
+          {isLoading ? (
+            <div className="flex justify-center items-center py-20" style={reportStyles.content}>
+              <LoadingSpinner />
             </div>
-            
-            {/* Service Dates */}
-            <div style={reportStyles.serviceDates}>
-              <div style={reportStyles.dateField}>
-                <label style={reportStyles.dateLabel}>Fecha y hora de atención</label>
-                <div style={reportStyles.dateValue}>{formatDateTime(examData.dateTime)}</div>
-              </div>
-              <div style={reportStyles.dateField}>
-                <label style={reportStyles.dateLabel}>Fecha y hora de resultados</label>
-                <div style={reportStyles.dateValue}>{getCurrentDate()} {getCurrentTime()}</div>
-              </div>
-              <div style={reportStyles.dateField}>
-                <label style={reportStyles.dateLabel}>Lugar de entrega</label>
-                <div style={reportStyles.dateValue}>EMAIL: CORREO ELECTRÓNICO</div>
-              </div>
-              <div style={reportStyles.pageInfo}>Página 1 de 1</div>
-            </div>
-            
-            {/* Test Results Section */}
-            <div style={reportStyles.testResultsSection}>
-              <div style={reportStyles.testTitle}>INMUNOLOGÍA ESPECIAL - PROMÉDICA</div>
-              
-              <div style={reportStyles.testDetails}>
-                <div style={reportStyles.testName}>
-                  ANTICUERPOS ANTINUCLEARES AUTOMATIZADO
-                </div>
-                <div style={reportStyles.testTechnique}>
-                  <span style={reportStyles.techniqueLabel}>Técnica:</span>
-                  <span style={reportStyles.techniqueValue}>INMUNOFLUORESCENCIA INDIRECTA (IFI)</span>
-                  <span style={reportStyles.testDate}>Fecha y hora de resultados: {getCurrentDate()} {getCurrentTime()}</span>
-                </div>
-              </div>
-              
-              <div style={reportStyles.normalValues}>
-                <div style={reportStyles.normalValuesTitle}>Valores Normales</div>
-                <div style={reportStyles.normalValuesContent}>
-                  <div>Negativo</div>
-                  <div>Positivo desde dilución 1:80, sujeto a interpretación médica</div>
-                </div>
-              </div>
-              
-              <div style={reportStyles.testResultTable}>
-                <table style={reportStyles.resultTable}>
-                  <tbody>
-                    <tr style={reportStyles.resultRow}>
-                      <td style={reportStyles.resultLabel}>PATRÓN 1</td>
-                      <td style={reportStyles.resultPattern}>
-                        PATRÓN NUCLEAR HOMOGÉNEO (AC-1)
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              
-              <div style={reportStyles.observationsSection}>
-                <div style={reportStyles.observationsTitle}>Observaciones:</div>
-                <div style={reportStyles.observationsContent}>
-                  {examData.observations || 'Sin observaciones adicionales.'}
-                </div>
-              </div>
-            </div>
-            
-            {/* Signature Section */}
-            <div style={reportStyles.signatureSection}>
-              <div style={reportStyles.signatureLine}>
-                <div style={reportStyles.signatureSpace}></div>
-                <div style={reportStyles.signatureInfo}>
-                  <div style={reportStyles.signatureName}>María José Rodríguez García</div>
-                  <div style={reportStyles.signatureTitle}>Bacterióloga TP: 8234-15</div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Action Buttons */}
-            <div style={reportStyles.reportActions}>
-              <Button
-                variant="secondary"
-                onClick={onClose}
-                className="mr-3"
-              >
+          ) : loadError ? (
+            <div className="flex flex-col justify-center items-center py-20 px-8" style={reportStyles.content}>
+              <p className="text-gray-600 mb-4">No se pudo cargar el reporte</p>
+              <Button variant="secondary" onClick={onClose}>
                 Cerrar
               </Button>
-              <Button
-                variant="primary"
-                onClick={handlePrint}
-              >
-                Imprimir
-              </Button>
             </div>
-          </div>
+          ) : reportData ? (
+            <div style={reportStyles.content}>
+              {/* Header Section */}
+              <div style={reportStyles.header}>
+                <div style={reportStyles.logoSection}>
+                  <div style={reportStyles.logoWithNit}>
+                    <img 
+                      src="/Higuera Logo Reporte.png" 
+                      style={reportStyles.logo}
+                      alt="Logo Higuera Escalante"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'block';
+                      }}
+                    />
+                    <div style={reportStyles.nit}>NIT. 800.039.986-8</div>
+                  </div>
+                </div>
+                
+                <div style={reportStyles.headerCenterSection}>
+                  {/* Service Order Title */}
+                  <div style={reportStyles.serviceOrderTitle}>ORDEN DE SERVICIO</div>
+                  
+                  {/* Patient and Service Info */}
+                  <div style={reportStyles.patientServiceInfo}>
+                    <div style={reportStyles.infoRow}>
+                      <div style={reportStyles.infoField}>
+                        <label style={reportStyles.label}>PACIENTE:</label>
+                        <div style={reportStyles.fieldValue}>
+                          {reportData.patient.fullName.toUpperCase()}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div style={reportStyles.infoRow}>
+                      <div style={reportStyles.infoField}>
+                        <label style={reportStyles.label}>SEXO:</label>
+                        <div style={reportStyles.fieldValue}>
+                          {formatGender(reportData.patient.gender)}
+                        </div>
+                      </div>
+                      <div style={reportStyles.infoField}>
+                        <label style={reportStyles.label}>FECHA DE NACIMIENTO:</label>
+                        <div style={reportStyles.fieldValue}>
+                          {formatBirthDate(reportData.patient.birthDate)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div style={reportStyles.infoRow}>
+                      <div style={reportStyles.infoField}>
+                        <label style={reportStyles.label}>IDENTIFICACIÓN:</label>
+                        <div style={reportStyles.fieldValue}>
+                          {formatDocumentWithNumber(reportData.patient.documentType, reportData.patient.documentNumber)}
+                        </div>
+                      </div>
+                      <div style={reportStyles.infoField}>
+                        <label style={reportStyles.label}>TELÉFONO:</label>
+                        <div style={reportStyles.fieldValue}>
+                          {formatPhoneNumber(reportData.patient.phonePrefix, reportData.patient.phoneNumber)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div style={reportStyles.infoRow}>
+                      <div style={reportStyles.infoField}>
+                        <label style={reportStyles.label}>MÉDICO:</label>
+                        <div style={reportStyles.fieldValue}>
+                          {reportData.medic.fullName.toUpperCase()}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div style={reportStyles.certifications}>
+                  <img src={icontecLogo} alt="ICONTEC" style={reportStyles.certificationImage} />
+                  <img src={iqnetLogo} alt="IQNet" style={reportStyles.certificationImage} />
+                  <img src={iso9001Logo} alt="ISO 9001" style={reportStyles.certificationImage} />
+                  <img src={iso14001Logo} alt="ISO 14001" style={reportStyles.certificationImage} />
+                  <img src={iso45001Logo} alt="ISO 45001" style={reportStyles.certificationImage} />
+                </div>
+              </div>
+              
+              {/* Service Dates */}
+              <div style={reportStyles.serviceDates}>
+                <div style={reportStyles.dateField}>
+                  <label style={reportStyles.dateLabel}>Fecha y hora de atención</label>
+                  <div style={reportStyles.dateValue}>
+                    {formatFullDateTime(reportData.dateAndHour)}
+                  </div>
+                </div>
+                <div style={reportStyles.dateField}>
+                  <label style={reportStyles.dateLabel}>Fecha y hora de resultados</label>
+                  <div style={reportStyles.dateValue}>
+                    {getCurrentDate()} {getCurrentTime()}
+                  </div>
+                </div>
+                <div style={reportStyles.dateField}>
+                  <label style={reportStyles.dateLabel}>Lugar de entrega</label>
+                  <div style={reportStyles.dateValue}>EMAIL: {reportData.patient.email || 'N/A'}</div>
+                </div>
+                <div style={reportStyles.pageInfo}>Página 1 de 1</div>
+              </div>
+              
+              {/* Test Results Section */}
+              <div style={reportStyles.testResultsSection}>
+                <div style={reportStyles.testTitle}>INMUNOLOGÍA ESPECIAL - PROMÉDICA</div>
+                
+                <div style={reportStyles.testDetails}>
+                  <div style={reportStyles.testTechnique}>
+                    <span style={reportStyles.techniqueLabel}>Técnica:</span>
+                    <span style={reportStyles.techniqueValue}>INMUNOFLUORESCENCIA INDIRECTA (IFI)</span>
+                    <span style={reportStyles.testDate}>
+                      Fecha y hora de resultados: {getCurrentDate()} {getCurrentTime()}
+                    </span>
+                  </div>
+                </div>
+                
+                {/* Resultados Finales - El backend ya envía solo las predicciones finales */}
+                {reportData.predictions && reportData.predictions.length > 0 && (
+                  <>
+                    <div style={reportStyles.resultsHeader}>
+                      <div style={reportStyles.resultsTitle}>
+                        Resultados Finales
+                      </div>
+                      <div style={reportStyles.resultsCount}>
+                        {reportData.predictions.length} {reportData.predictions.length === 1 ? 'patrón identificado' : 'patrones identificados'}
+                      </div>
+                    </div>
+                    
+                    {/* Grid de resultados finales con diseño limpio */}
+                    <div style={reportStyles.resultsGrid}>
+                      {reportData.predictions.map((prediction, index) => {
+                        const formattedPattern = getFormattedClassName(prediction.finalPattern);
+                        
+                        return (
+                          <div key={prediction.predictionId} style={reportStyles.resultCard}>
+                            {/* Imagen con borde y sombra suave */}
+                            <div style={reportStyles.resultImageWrapper}>
+                              <PredictionImage
+                                imageUrl={prediction.imageUrl}
+                                imagePath={prediction.imagePath}
+                                alt={`Resultado ${index + 1}`}
+                                className="w-full h-full object-cover"
+                                showFilename={false}
+                              />
+                            </div>
+                            
+                            {/* Información del resultado con diseño limpio */}
+                            <div style={reportStyles.resultInfo}>
+                              {/* Patrón final destacado */}
+                              <div style={reportStyles.resultMainInfo}>
+                                <div style={reportStyles.patternLabel}>Patrón Final</div>
+                                <div style={reportStyles.patternValue}>{formattedPattern}</div>
+                              </div>
+                              
+                              {/* Información secundaria en línea */}
+                              <div style={reportStyles.resultSecondaryInfo}>
+                                <div style={reportStyles.infoItem}>
+                                  <span style={reportStyles.infoItemLabel}>Dilución:</span>
+                                  <span style={reportStyles.infoItemValue}>{formatDilution(prediction.dilution)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+                
+                {/* Observaciones */}
+                <div style={reportStyles.observationsSection}>
+                  <div style={reportStyles.observationsTitle}>Observaciones:</div>
+                  <div style={reportStyles.observationsContent}>
+                    {reportData.observations || 'Sin observaciones adicionales.'}
+                  </div>
+                </div>
+              </div>
+              
+              {/* Signature Section */}
+              <div style={reportStyles.signatureSection}>
+                <div style={reportStyles.signatureLine}>
+                  <div style={reportStyles.signatureInfo}>
+                    <div style={reportStyles.signatureName}>{reportData.medic.fullName}</div>
+                    <div style={reportStyles.signatureTitle}>
+                      TP: {reportData.medic.professionalCard}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Action Buttons */}
+              <div style={reportStyles.reportActions}>
+                <Button
+                  variant="primary"
+                  onClick={onClose}
+                  className="ml-auto"
+                >
+                  Cerrar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-center items-center py-20" style={reportStyles.content}>
+              <p>No se pudieron cargar los datos del reporte</p>
+            </div>
+          )}
         </div>
       </div>
     </>
   );
 };
-
-// Estilos idénticos al template HTML original
+// Estilos idénticos al template HTML original con estilos adicionales para predicciones
 const reportStyles = {
   content: {
     padding: '20px',
@@ -248,16 +363,6 @@ const reportStyles = {
   logo: {
     height: '95px',
     width: 'auto',
-    marginBottom: '5px'
-  },
-  logoPlaceholder: {
-    height: '95px',
-    fontSize: '14px',
-    fontWeight: 'bold',
-    color: colors.primary.red,
-    textAlign: 'center',
-    display: 'flex',
-    alignItems: 'center',
     marginBottom: '5px'
   },
   nit: {
@@ -304,7 +409,7 @@ const reportStyles = {
     borderBottom: '1px solid #333',
     paddingBottom: '1px',
     minWidth: '100px',
-    maxWidth: '150px',
+    maxWidth: '450px',
     flex: 1,
     fontSize: '11px'
   },
@@ -316,18 +421,6 @@ const reportStyles = {
     justifyContent: 'flex-end',
     alignSelf: 'center',
     minWidth: '280px'
-  },
-  certificationPlaceholder: {
-    height: '75px',
-    width: 'auto',
-    backgroundColor: '#f0f0f0',
-    border: '1px solid #ddd',
-    borderRadius: '0px',
-    fontSize: '8px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: '0px'
   },
   certificationImage: {
     height: '75px',
@@ -418,28 +511,104 @@ const reportStyles = {
     color: '#666',
     lineHeight: '1.4'
   },
-  testResultTable: {
-    margin: '15px 0'
+  resultsHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: '20px',
+    marginBottom: '16px',
+    paddingBottom: '12px',
+    borderBottom: `2px solid ${colors.primary.red}`
   },
-  resultTable: {
-    width: '100%',
-    borderCollapse: 'collapse'
-  },
-  resultRow: {
-    borderBottom: '1px solid #e2e8f0'
-  },
-  resultLabel: {
+  resultsTitle: {
+    fontSize: '13px',
     fontWeight: 'bold',
-    padding: '8px 12px',
-    backgroundColor: `rgba(154, 38, 43, 0.1)`,
-    color: '#333',
-    fontSize: '11px',
-    width: '150px'
+    color: colors.primary.red,
+    letterSpacing: '0.3px'
   },
-  resultPattern: {
-    padding: '8px 12px',
+  resultsCount: {
     fontSize: '11px',
-    color: '#333'
+    fontWeight: '600',
+    color: '#666',
+    backgroundColor: '#f5f5f5',
+    padding: '4px 12px',
+    borderRadius: '12px',
+    border: '1px solid #e0e0e0'
+  },
+  resultsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+    gap: '20px',
+    marginBottom: '24px'
+  },
+  resultCard: {
+    display: 'flex',
+    flexDirection: 'column',
+    border: '1px solid #e5e7eb',
+    borderRadius: '10px',
+    overflow: 'hidden',
+    backgroundColor: 'white',
+    transition: 'all 0.2s ease',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+  },
+  resultImageWrapper: {
+    aspectRatio: '1',
+    backgroundColor: '#f9fafb',
+    overflow: 'hidden',
+    borderBottom: '1px solid #e5e7eb',
+    position: 'relative'
+  },
+  resultInfo: {
+    padding: '14px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px'
+  },
+  resultMainInfo: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+    paddingBottom: '10px',
+    borderBottom: '1px solid #f0f0f0'
+  },
+  patternLabel: {
+    fontSize: '9px',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    color: '#888'
+  },
+  patternValue: {
+    fontSize: '12px',
+    fontWeight: '700',
+    color: colors.primary.red,
+    lineHeight: '1.3'
+  },
+  resultSecondaryInfo: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px'
+  },
+  infoItem: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '8px'
+  },
+  infoItemLabel: {
+    fontSize: '10px',
+    fontWeight: '600',
+    color: '#666'
+  },
+  infoItemValue: {
+    fontSize: '10px',
+    color: '#333',
+    fontWeight: '500',
+    textAlign: 'right',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    maxWidth: '140px'
   },
   observationsSection: {
     margin: '20px 0',
@@ -467,18 +636,15 @@ const reportStyles = {
     textAlign: 'center',
     width: '250px'
   },
-  signatureSpace: {
-    height: '40px',
-    borderBottom: '1px solid #333',
-    marginBottom: '5px'
-  },
   signatureInfo: {
     fontSize: '10px',
     color: '#333'
   },
   signatureName: {
     fontWeight: 'bold',
-    marginBottom: '2px'
+    marginBottom: '2px',
+    paddingTop: '10px',
+    borderTop: '1px solid #333'
   },
   signatureTitle: {
     color: '#666'
@@ -490,26 +656,6 @@ const reportStyles = {
     paddingTop: '15px',
     borderTop: '1px solid #e2e8f0',
     gap: '12px'
-  },
-  closeButton: {
-    padding: '8px 24px',
-    border: `1px solid ${colors.primary.red}`,
-    backgroundColor: 'transparent',
-    color: colors.primary.red,
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    transition: 'all 0.2s'
-  },
-  printButton: {
-    padding: '8px 24px',
-    border: 'none',
-    backgroundColor: colors.primary.red,
-    color: 'white',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    transition: 'all 0.2s'
   }
 };
 
