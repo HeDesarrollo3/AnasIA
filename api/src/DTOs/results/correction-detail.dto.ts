@@ -5,11 +5,14 @@
  * 
  * Campos incluidos:
  * - correctedResultId: ID de la corrección
- * - correctedPrediction: Predicción corregida
+ * - predictionId: ID de la predicción que fue corregida
+ * - correctedPrediction: Predicción corregida (enum PredictionClass)
  * - observations: Observaciones de la corrección
  * - correctedDate: Fecha y hora de la corrección
  * - correctedBy: Información básica del usuario que corrigió
  */
+
+import { PredictionClass } from '../../entities/results/result.types';
 
 export interface CorrectedByDto {
   userId: number;
@@ -20,7 +23,8 @@ export interface CorrectedByDto {
 
 export interface CorrectionDetailDto {
   correctedResultId: number;
-  correctedPrediction: string;
+  predictionId: number;
+  correctedPrediction: PredictionClass;
   observations?: string;
   correctedDate: Date;
   correctedBy: CorrectedByDto;

@@ -50,7 +50,7 @@ export class SinglePredictionWithoutImageDto {
   @IsNotEmpty({ message: 'El porcentaje de confianza es obligatorio' })
   confidencePercentage: number;
 
-  @IsEnum(Dilution, { message: 'Dilución inválida. Debe ser: 5, 10, 15 o 20' })
+  @IsEnum(Dilution, { message: 'Dilución inválida. Debe ser: 80, 160, 320, 640, 1280 o 2560' })
   @IsNotEmpty({ message: 'La dilución es obligatoria' })
   dilution: Dilution;
 }

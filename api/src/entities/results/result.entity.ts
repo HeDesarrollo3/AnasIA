@@ -15,8 +15,9 @@
  * - patient: Paciente al que pertenece el resultado
  * - user: Usuario que creó el resultado
  * - predictions: Predicciones individuales de cada imagen analizada
- * - corrections: Correcciones del resultado (si existen)
  * - traceabilities: Trazabilidades del resultado
+ * 
+ * NOTA: Las correcciones ahora se relacionan con Prediction (no con Result)
  */
 
 import {
@@ -65,9 +66,6 @@ export class Result {
 
   @OneToMany('Prediction', 'result')
   predictions: any[];
-
-  @OneToMany('CorrectedResult', 'result')
-  corrections: any[];
 
   @OneToMany('Traceability', 'result')
   traceabilities: any[];

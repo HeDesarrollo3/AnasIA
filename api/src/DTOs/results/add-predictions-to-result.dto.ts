@@ -27,7 +27,7 @@ import {
   IsObject,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PredictionClass } from '../../entities/results/result.types';
+import { PredictionClass, ResultStatus } from '../../entities/results/result.types';
 import { Dilution } from '../../entities/predictions/prediction.types';
 
 /**
@@ -46,7 +46,7 @@ export class NewPredictionDto {
   @IsNotEmpty({ message: 'El porcentaje de confianza es obligatorio' })
   confidencePercentage: number;
 
-  @IsEnum(Dilution, { message: 'Dilución inválida. Debe ser: 5, 10, 15 o 20' })
+  @IsEnum(Dilution, { message: 'Dilución inválida. Debe ser: 80, 160, 320, 640, 1280 o 2560' })
   @IsNotEmpty({ message: 'La dilución es obligatoria' })
   dilution: Dilution;
 }
@@ -59,7 +59,7 @@ export class UpdateExistingPredictionDilutionDto {
   @IsNotEmpty({ message: 'El ID de la predicción es obligatorio' })
   predictionId: number;
 
-  @IsEnum(Dilution, { message: 'Dilución inválida. Debe ser: 5, 10, 15 o 20' })
+  @IsEnum(Dilution, { message: 'Dilución inválida. Debe ser: 80, 160, 320, 640, 1280 o 2560' })
   @IsNotEmpty({ message: 'La dilución es obligatoria' })
   dilution: Dilution;
 }
@@ -85,4 +85,10 @@ export class AddPredictionsToResultDto {
   })
   @IsString({ message: 'Las observaciones deben ser texto' })
   observations?: string;
+
+  @IsOptional()
+  @IsEnum(ResultStatus, {
+    message: 'El estado debe ser uno de: PENDING, VERIFIED, CORRECTED',
+  })
+  status?: ResultStatus;
 }

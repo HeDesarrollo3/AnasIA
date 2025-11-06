@@ -51,6 +51,26 @@ export const FIELD_LABELS: Record<string, string> = {
   userId: 'ID del usuario',
   dateAndHour: 'Fecha y hora',
   predictionsCount: 'Cantidad de imágenes analizadas',
+  correctionsCount: 'Cantidad de correcciones realizadas',
+  dilution: 'Dilución',
+  imagePath: 'Ruta de imagen',
+  
+  // ============================================================================
+  // CAMPOS DE RESULTADO CON PREFIJO (Para correcciones)
+  // ============================================================================
+  resultId: 'ID del resultado',
+  resultStatus: 'Estado del resultado',
+  resultDateAndHour: 'Fecha y hora del resultado',
+  resultObservations: 'Observaciones del resultado',
+  
+  // ============================================================================
+  // CAMPOS DE CORRECCIÓN
+  // ============================================================================
+  predictionId: 'ID de predicción',
+  originalPrediction: 'Predicción original',
+  correctedPrediction: 'Predicción corregida',
+  correctedBy: 'Corregido por',
+  correctedResultId: 'ID de corrección',
   
   // ============================================================================
   // CAMPOS DE OPERACIONES (Trazabilidad)

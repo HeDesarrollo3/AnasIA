@@ -5,14 +5,15 @@
  * 
  * Campos principales:
  * - predictionId: Clave primaria autoincremental
- * - prediction: Predicción realizada para esta imagen específica
+ * - prediction: Predicción realizada para esta imagen específica (enum PredictionClass)
  * - confidencePercentage: Porcentaje de confianza (0-100)
  * - imagePath: Ruta del archivo de imagen analizada
- * - dilution: Dilución de la muestra (1:5, 1:10, 1:15, 1:20)
+ * - dilution: Dilución de la muestra (1:80, 1:160, 1:320, 1:640, 1:1280, 1:2560)
  * - resultId: ID del resultado asociado
  * 
  * Relaciones:
  * - result: Resultado al que pertenece la predicción (Many-to-One)
+ * - corrections: Correcciones de esta predicción específica (One-to-Many)
  */
 
 import {
@@ -20,9 +21,11 @@ import {
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
+  OneToMany,
   JoinColumn,
 } from 'typeorm';
 import { Dilution } from './prediction.types';
+import { PredictionClass } from '../results/result.types';
 
 @Entity('Predictions')
 export class Prediction {
@@ -31,9 +34,10 @@ export class Prediction {
 
   @Column({
     type: 'varchar',
-    length: 100,
+    length: 50,
+    enum: PredictionClass,
   })
-  prediction: string;
+  prediction: PredictionClass;
 
   @Column({ type: 'decimal', precision: 5, scale: 2 })
   confidencePercentage: number;
@@ -43,7 +47,7 @@ export class Prediction {
 
   @Column({
     type: 'varchar',
-    length: 2,
+    length: 4,
   })
   dilution: Dilution;
 
@@ -54,4 +58,7 @@ export class Prediction {
   @ManyToOne('Result', 'predictions', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'resultId' })
   result: any;
+
+  @OneToMany('CorrectedResult', 'prediction')
+  corrections: any[];
 }

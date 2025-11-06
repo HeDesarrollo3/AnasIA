@@ -38,6 +38,11 @@ export class PatientInfoDto {
   fullName: string;
   documentType: string;
   documentNumber: string;
+  gender?: string;
+  birthDate?: Date;
+  email?: string;
+  phonePrefix?: string;
+  phoneNumber?: string;
 }
 
 /**
@@ -67,12 +72,15 @@ export class PredictionInfoDto {
  * Información del resultado afectado
  */
 export class ResultInfoDto {
-  resultId: number;
-  status: string;
-  dateAndHour: Date;
+  resultId?: number;
+  status?: string;
+  dateAndHour?: Date;
   observations?: string;
   predictionsCount: number;
   predictions?: PredictionInfoDto[];
+  newPredictionsAdded?: number; // Cantidad de predicciones nuevas agregadas (cuando se continúa un análisis)
+  addedPredictions?: PredictionInfoDto[]; // Solo las predicciones nuevas agregadas
+  originalResultDateTime?: Date; // Fecha de creación original del resultado
 }
 
 /**

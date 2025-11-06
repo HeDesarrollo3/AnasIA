@@ -38,7 +38,7 @@
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
-import { UsersService } from '../users/users.service';
+import { UsersService } from '../modules/users/users.service';
 import { UserRole } from '../entities/users/usuario.types';
 
 async function createAdminUser() {
@@ -74,7 +74,7 @@ async function createAdminUser() {
     // Para el usuario admin inicial, usamos ID 0 (sistema) como creador
     const newUser = await usersService.create(adminUserData, 0);
     
-    console.log('✅ Usuario administrador creado exitosamente!');
+    console.log('Usuario administrador creado exitosamente!');
     console.log(`ID: ${newUser.userId}`);
     console.log(`Username: ${newUser.username}`);
     console.log(`Email: ${newUser.email}`);
@@ -85,7 +85,7 @@ async function createAdminUser() {
     console.log(`Fecha de creación: ${newUser.dateJoined}`);
     
   } catch (error) {
-    console.error('❌ Error al crear el usuario administrador:', error.message);
+    console.error('Error al crear el usuario administrador:', error.message);
     if (error.message.includes('already exists')) {
       console.log('El usuario o email ya existe en la base de datos.');
     }

@@ -88,25 +88,3 @@ export function formatDilutionChange(change: DilutionChange, includeImageName: b
   // Usar '->' en lugar de '→' para evitar problemas de encoding
   return `Prediccion #${change.predictionId}: ${oldDil} -> ${newDil}`;
 }
-
-/**
- * Formatea un array de cambios de dilución a JSON string
- * Ya no se usa, se mantiene por compatibilidad
- * 
- * @deprecated Usar campos separados en lugar de concatenar
- */
-export function formatDilutionChangesForStorage(changes: DilutionChange[]): string | null {
-  if (!changes || changes.length === 0) {
-    return null;
-  }
-
-  return JSON.stringify(
-    changes.map(change => ({
-      predictionId: change.predictionId,
-      oldDilution: change.oldDilution,
-      newDilution: change.newDilution,
-      imagePath: change.imagePath,
-      formatted: formatDilutionChange(change),
-    }))
-  );
-}
